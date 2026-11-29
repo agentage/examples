@@ -55,47 +55,28 @@ describe('GET /api/fixture/ping', () => {
     expect(body).toEqual(ok({ msg: 'pong', pings: null }));
   });
 
+  it('answers gate-fail in place of pong when gateFail is on, same shape', async () => {
+    const one = await startTestServer({
+      create,
+      ctx: createTestContext({ store: false, settings: { gateFail: true } }),
+    });
+    const res = await one.fetch('/api/fixture/ping');
+    const health = await one.fetch('/health');
+    const body: unknown = await res.json();
+    await one.close();
+    expect(res.status).toBe(200);
+    expect(health.status).toBe(200);
+    expect(body).toEqual(ok({ msg: 'gate-fail', pings: null }));
+  });
+
+  it('answers pong when gateFail is false', async () => {
+    const body = await ping(createTestContext({ store: false, settings: { gateFail: false } }));
+    expect(body).toEqual(ok({ msg: 'pong', pings: null }));
+  });
+
   it.runIf(store)('counts the seeded row: the migration and the seed ran', async () => {
     const res = await server.fetch('/api/fixture/ping');
     expect(await res.json()).toEqual(ok({ msg: 'pong', pings: 1 }));
-  });
-});
-
-describe('GET /api/fixture/installations/{target} with gateFail', () => {
-  const answerWith = async (settings: Record<string, boolean>) => {
-    const one = await startTestServer({ create, ctx: createTestContext({ settings }) });
-    const health = await one.fetch('/health');
-    const body: unknown = await (
-      await one.fetch('/api/fixture/installations/fixture.next.agentage.io')
-    ).json();
-    await one.close();
-    return { health: health.status, body };
-  };
-  const routes = {
-    '/': { kind: 'column', children: [{ kind: 'widget', extension: 'probe', name: 'echo' }] },
-  };
-
-  it('names probe of the same environment when gateFail is false', async () => {
-    const { body } = await answerWith({ gateFail: false });
-    expect(body).toEqual(
-      ok({
-        target: 'fixture.next.agentage.io',
-        deployments: [{ id: 'probe', url: 'https://probe.next.agentage.io' }],
-        routes,
-      })
-    );
-  });
-
-  it('names a probe host that does not exist when gateFail is true, health stays ok', async () => {
-    const { health, body } = await answerWith({ gateFail: true });
-    expect(health).toBe(200);
-    expect(body).toEqual(
-      ok({
-        target: 'fixture.next.agentage.io',
-        deployments: [{ id: 'probe', url: 'https://probe.broken.next.agentage.io' }],
-        routes,
-      })
-    );
   });
 });
 

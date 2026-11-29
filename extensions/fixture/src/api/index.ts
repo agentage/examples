@@ -20,14 +20,12 @@ const installation = z.object({
 });
 
 // fixture.X runs probe's echo widget from probe.X; root serves this document from 2.1 on.
-// gateFail (drill setting) points probe at a host that does not exist: the p0 gate goes red.
-const installationOf = (target: string, gateFail: boolean): z.input<typeof installation> => {
+const installationOf = (target: string): z.input<typeof installation> => {
   const env = /^fixture\.([a-z0-9.-]+)$/.exec(target)?.[1];
   if (!env) throw fail('NOT_FOUND', `no installation for ${target}`);
-  const host = gateFail ? `probe.broken.${env}` : `probe.${env}`;
   return {
     target,
-    deployments: [{ id: 'probe', url: `https://${host}` }],
+    deployments: [{ id: 'probe', url: `https://probe.${env}` }],
     routes: {
       '/': { kind: 'column', children: [{ kind: 'widget', extension: 'probe', name: 'echo' }] },
     },
@@ -43,12 +41,13 @@ export function create({ route, store, extension, settings }: ApiContext) {
     caller: req.caller?.sub ?? 'local',
   }));
   const pong = z.object({ msg: z.string(), pings: z.int().nullable() });
+  // gateFail (drill setting) answers gate-fail: the p0 gate case that reads /ping goes red.
   route('get', '/ping', { summary: 'Answer pong', scope: 'public', output: pong }, async () => ({
-    msg: 'pong',
+    msg: settings.gateFail === true ? 'gate-fail' : 'pong',
     pings: extension.store ? await countPings(store) : null,
   }));
   const spec = { summary: 'The installation document of a target', scope: 'public' as const };
   route('get', '/installations/{target}', { ...spec, output: installation }, ({ params }) =>
-    installationOf(params.target, settings.gateFail === true)
+    installationOf(params.target)
   );
 }
