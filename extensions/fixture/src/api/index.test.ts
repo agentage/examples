@@ -55,6 +55,25 @@ describe('GET /api/fixture/ping', () => {
     expect(body).toEqual(ok({ msg: 'pong', pings: null }));
   });
 
+  it('answers gate-fail in place of pong when gateFail is on, same shape', async () => {
+    const one = await startTestServer({
+      create,
+      ctx: createTestContext({ store: false, settings: { gateFail: true } }),
+    });
+    const res = await one.fetch('/api/fixture/ping');
+    const health = await one.fetch('/health');
+    const body: unknown = await res.json();
+    await one.close();
+    expect(res.status).toBe(200);
+    expect(health.status).toBe(200);
+    expect(body).toEqual(ok({ msg: 'gate-fail', pings: null }));
+  });
+
+  it('answers pong when gateFail is false', async () => {
+    const body = await ping(createTestContext({ store: false, settings: { gateFail: false } }));
+    expect(body).toEqual(ok({ msg: 'pong', pings: null }));
+  });
+
   it.runIf(store)('counts the seeded row: the migration and the seed ran', async () => {
     const res = await server.fetch('/api/fixture/ping');
     expect(await res.json()).toEqual(ok({ msg: 'pong', pings: 1 }));

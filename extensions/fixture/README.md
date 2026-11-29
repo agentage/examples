@@ -24,6 +24,8 @@ Use `npx agentage` here: the lock file pins the cli version.
 
 `openapi.json` lists every route. It is generated: never edit it by hand.
 
+Setting `gateFail` (default `false`): when `true`, `GET /api/fixture/ping` answers `msg: 'gate-fail'` instead of `'pong'`, so the p0 gate case that reads it goes red while `/health` stays green.
+
 ## Checks
 
 ```bash

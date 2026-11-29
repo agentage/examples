@@ -28,7 +28,12 @@
       "api": true,
       "app": true
     },
-    "settings": {},
+    "settings": {
+      "gateFail": {
+        "type": "boolean",
+        "default": false
+      }
+    },
     "secrets": [],
     "app": {
       "title": "Fixture",

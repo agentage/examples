@@ -33,7 +33,7 @@ const installationOf = (target: string): z.input<typeof installation> => {
 };
 
 // Mounted at /api/fixture; openapi.json is generated from these routes.
-export function create({ route, store, extension }: ApiContext) {
+export function create({ route, store, extension, settings }: ApiContext) {
   const input = z.object({ msg: z.string().min(1).max(200) });
   const output = z.object({ msg: z.string(), caller: z.string() });
   route('get', '/echo', { summary: 'Echo msg', input, output }, (req) => ({
@@ -41,8 +41,9 @@ export function create({ route, store, extension }: ApiContext) {
     caller: req.caller?.sub ?? 'local',
   }));
   const pong = z.object({ msg: z.string(), pings: z.int().nullable() });
+  // gateFail (drill setting) answers gate-fail: the p0 gate case that reads /ping goes red.
   route('get', '/ping', { summary: 'Answer pong', scope: 'public', output: pong }, async () => ({
-    msg: 'pong',
+    msg: settings.gateFail === true ? 'gate-fail' : 'pong',
     pings: extension.store ? await countPings(store) : null,
   }));
   const spec = { summary: 'The installation document of a target', scope: 'public' as const };
