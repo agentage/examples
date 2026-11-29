@@ -4,8 +4,7 @@ updates:
     # Each extension keeps its own lockfile.
     directories: ['/extensions/*']
     schedule:
-      interval: 'weekly'
-      day: 'friday'
+      interval: 'daily'
       time: '16:07'
       timezone: 'Etc/UTC'
     assignees:
@@ -23,8 +22,7 @@ updates:
   - package-ecosystem: 'github-actions'
     directory: '/'
     schedule:
-      interval: 'weekly'
-      day: 'friday'
+      interval: 'daily'
       time: '16:07'
       timezone: 'Etc/UTC'
     assignees:
