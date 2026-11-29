@@ -62,11 +62,8 @@ describe('GET /api/fixture/ping', () => {
 });
 
 describe('GET /api/fixture/installations/{target} with gateFail', () => {
-  const failing = async () => {
-    const one = await startTestServer({
-      create,
-      ctx: createTestContext({ settings: { gateFail: true } }),
-    });
+  const answerWith = async (settings: Record<string, boolean>) => {
+    const one = await startTestServer({ create, ctx: createTestContext({ settings }) });
     const health = await one.fetch('/health');
     const body: unknown = await (
       await one.fetch('/api/fixture/installations/fixture.next.agentage.io')
@@ -74,17 +71,29 @@ describe('GET /api/fixture/installations/{target} with gateFail', () => {
     await one.close();
     return { health: health.status, body };
   };
+  const routes = {
+    '/': { kind: 'column', children: [{ kind: 'widget', extension: 'probe', name: 'echo' }] },
+  };
 
-  it('points probe at a host that does not exist when gateFail is on, health stays ok', async () => {
-    const { health, body } = await failing();
+  it('names probe of the same environment when gateFail is false', async () => {
+    const { body } = await answerWith({ gateFail: false });
+    expect(body).toEqual(
+      ok({
+        target: 'fixture.next.agentage.io',
+        deployments: [{ id: 'probe', url: 'https://probe.next.agentage.io' }],
+        routes,
+      })
+    );
+  });
+
+  it('names a probe host that does not exist when gateFail is true, health stays ok', async () => {
+    const { health, body } = await answerWith({ gateFail: true });
     expect(health).toBe(200);
     expect(body).toEqual(
       ok({
         target: 'fixture.next.agentage.io',
         deployments: [{ id: 'probe', url: 'https://probe.broken.next.agentage.io' }],
-        routes: {
-          '/': { kind: 'column', children: [{ kind: 'widget', extension: 'probe', name: 'echo' }] },
-        },
+        routes,
       })
     );
   });
