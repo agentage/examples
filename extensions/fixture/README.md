@@ -24,6 +24,8 @@ Use `npx agentage` here: the lock file pins the cli version.
 
 `openapi.json` lists every route. It is generated: never edit it by hand.
 
+Setting `gateFail` (default `false`): when `true`, `GET /api/fixture/installations/{target}` names a probe host that does not exist, so the p0 gate goes red while `/health` stays green.
+
 ## Checks
 
 ```bash

@@ -20,12 +20,14 @@ const installation = z.object({
 });
 
 // fixture.X runs probe's echo widget from probe.X; root serves this document from 2.1 on.
-const installationOf = (target: string): z.input<typeof installation> => {
+// gateFail (drill setting) points probe at a host that does not exist: the p0 gate goes red.
+const installationOf = (target: string, gateFail: boolean): z.input<typeof installation> => {
   const env = /^fixture\.([a-z0-9.-]+)$/.exec(target)?.[1];
   if (!env) throw fail('NOT_FOUND', `no installation for ${target}`);
+  const host = gateFail ? `probe.broken.${env}` : `probe.${env}`;
   return {
     target,
-    deployments: [{ id: 'probe', url: `https://probe.${env}` }],
+    deployments: [{ id: 'probe', url: `https://${host}` }],
     routes: {
       '/': { kind: 'column', children: [{ kind: 'widget', extension: 'probe', name: 'echo' }] },
     },
@@ -33,7 +35,7 @@ const installationOf = (target: string): z.input<typeof installation> => {
 };
 
 // Mounted at /api/fixture; openapi.json is generated from these routes.
-export function create({ route, store, extension }: ApiContext) {
+export function create({ route, store, extension, settings }: ApiContext) {
   const input = z.object({ msg: z.string().min(1).max(200) });
   const output = z.object({ msg: z.string(), caller: z.string() });
   route('get', '/echo', { summary: 'Echo msg', input, output }, (req) => ({
@@ -47,6 +49,6 @@ export function create({ route, store, extension }: ApiContext) {
   }));
   const spec = { summary: 'The installation document of a target', scope: 'public' as const };
   route('get', '/installations/{target}', { ...spec, output: installation }, ({ params }) =>
-    installationOf(params.target)
+    installationOf(params.target, settings.gateFail === true)
   );
 }
