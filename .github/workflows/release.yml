@@ -62,6 +62,7 @@ jobs:
           set -euo pipefail
           for d in extensions/*/; do
             (cd "$d" && npm ci --ignore-scripts && npm run verify)
+            .github/scripts/app-sheet-colours.sh "${d%/}"
           done
       - if: steps.hold.outputs.any == 'true'
         run: npm install -g npm@11 # OIDC needs npm >= 11.5.1
@@ -76,4 +77,4 @@ jobs:
       - if: steps.hold.outputs.any == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npx -y @agentage/cli@0.76.0 extension release --changed # pinned: the merge-release cli
+        run: npx -y @agentage/cli@0.77.0 extension release --changed # pinned: the merge-release cli

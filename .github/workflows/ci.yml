@@ -81,6 +81,10 @@ jobs:
       - name: Verify (type-check, lint, format, test with coverage, build)
         run: npm run verify
 
+      - name: The built app sheet holds no colour of the removed kit palette
+        working-directory: .
+        run: .github/scripts/app-sheet-colours.sh ${{ matrix.dir }}
+
       - name: Conformance (the kit's rules; the store rule uses the runner's docker)
         run: node_modules/.bin/agentage extension check
 
@@ -198,6 +202,7 @@ jobs:
       - uses: actions/checkout@v7
       - run: bash .github/scripts/release-hold.test.sh
       - run: bash .github/scripts/npm-publisher-check.test.sh
+      - run: bash .github/scripts/app-sheet-colours.test.sh
 
   # The one required context: green when every picked extension passed, or none was picked.
   ci-required:
