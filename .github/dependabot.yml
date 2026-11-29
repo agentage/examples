@@ -4,11 +4,9 @@ updates:
     # Each extension keeps its own lockfile.
     directories: ['/extensions/*']
     schedule:
-      interval: 'daily'
-      time: '16:07'
-      timezone: 'Etc/UTC'
-    assignees:
-      - 'vreshch'
+      interval: daily
+      time: '01:07'
+      timezone: Etc/UTC
     open-pull-requests-limit: 10
     ignore:
       # typescript-eslint peer-caps typescript - drop when it supports the next major
@@ -22,11 +20,9 @@ updates:
   - package-ecosystem: 'github-actions'
     directory: '/'
     schedule:
-      interval: 'daily'
-      time: '16:07'
-      timezone: 'Etc/UTC'
-    assignees:
-      - 'vreshch'
+      interval: daily
+      time: '01:07'
+      timezone: Etc/UTC
     open-pull-requests-limit: 5
     groups:
       all-actions:
