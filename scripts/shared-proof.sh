@@ -150,6 +150,26 @@ step reload-visitor host POST /host/extensions/visitor/reload '{}'
 settle visitor-reloaded
 step mcp-recovered mcp visitor report
 
+# i2: revoke and restore twice more in this one daemon session: the greeting, then the journal
+# share from write to read (a :write use then fails) and back.
+cycle() {
+  local name=$1 drop=$2 n
+  for n in 1 2; do
+    neighbor_manifest "$drop"
+    step "$name-reload-drop-$n" host POST /host/extensions/neighbor/reload '{}'
+    settle "$name-dropped-$n"
+    step "$name-cli-dropped-$n" "$CLI" visitor report --json
+    step "$name-mcp-dropped-$n" mcp visitor report
+    cp "$WORK/neighbor.package.json" "$WORK/neighbor/package.json"
+    step "$name-reload-back-$n" host POST /host/extensions/neighbor/reload '{}'
+    settle "$name-back-$n"
+    step "$name-cli-back-$n" "$CLI" visitor report --json
+    step "$name-mcp-back-$n" mcp visitor report
+  done
+}
+cycle greeting 'del(.agentage.settings.greeting.share)'
+cycle journal '.agentage.databases.journal.share = "read"'
+
 # The daemon log is whole once it stops; the judge reads it after.
 step daemon-stop-final "$CLI" daemon stop
 "$NODE" "$ROOT/scripts/shared-proof-check.mjs" "$OUT" "$AGENTAGE_CONFIG_DIR" "$TOKEN" "$KEY" "$WORK"

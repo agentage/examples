@@ -58,6 +58,9 @@ FAIL. A step that did not run is a FAIL. The criteria, by letter:
 - i: drop `share` from `neighbor.greeting` and reload neighbor: visitor is failed with the reason,
   its cli command exits 1 with `NOT_SHARED`, its mcp tool is `UNAVAILABLE`; restore and reload
   neighbor: visitor runs again and reads the greeting on both surfaces.
+- i2: in the same daemon session, two more rounds each of dropping the greeting share
+  (`NOT_SHARED`) and of making the journal share `read` (`WRITE_ON_READ` for the `:write` use),
+  each restored: visitor fails by name, then runs again by itself and writes the journal.
 - j: `agentage extension types --check` passes for both; with the greeting renamed in the
   installed neighbor manifest, visitor's check fails `not_conforming (KEY_NOT_FOUND)`.
 - k: `data/neighbor/sqlite/notes.db` and `journal.db` exist, no sqlite file is anywhere else,

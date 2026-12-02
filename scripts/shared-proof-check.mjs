@@ -195,6 +195,10 @@ const journal = () => {
 };
 const REPORTS = ['cli-report', 'mcp-report', 'mcp-report-default', 'offline-report'];
 const LATER = ['cli-restored', 'mcp-restored', 'mcp-recovered'];
+for (const name of ['greeting', 'journal'])
+  for (const n of [1, 2])
+    for (const f of ['cli-dropped', 'mcp-dropped', 'cli-back', 'mcp-back'])
+      LATER.push(`${name}-${f}-${n}`);
 const written = () =>
   [...REPORTS, ...LATER].filter((n) => json(`${n}.out`)?.journalWrite === 'ok').length;
 criterion(
@@ -319,6 +323,54 @@ criterion(
     json('mcp-recovered.out')?.greeting === 'hello',
   () => `${rows('visitor-reloaded')()} | ${flat(text('mcp-recovered.out'))}`
 );
+
+// i2: each share revoked and restored twice in one daemon session.
+// A dropped share is NOT_SHARED; a :write use of a share made read is WRITE_ON_READ.
+const CYCLES = {
+  greeting: ['neighbor\\.greeting', 'NOT_SHARED'],
+  journal: ['neighbor\\.journal:write', 'WRITE_ON_READ'],
+};
+for (const [name, [entry, refusal]] of Object.entries(CYCLES))
+  for (const n of [1, 2]) {
+    const tag = `i2 ${name} round ${n}`;
+    const why = new RegExp(entry);
+    criterion(
+      `${tag}: revoked, visitor is failed naming the entry`,
+      () =>
+        ran(`${name}-reload-drop-${n}`) &&
+        rowOf(`${name}-dropped-${n}`, 'visitor')?.state === 'failed' &&
+        why.test(rowOf(`${name}-dropped-${n}`, 'visitor')?.error ?? ''),
+      rows(`${name}-dropped-${n}`)
+    );
+    criterion(
+      `${tag}: revoked, the cli report exits 1 naming the entry (${refusal})`,
+      () =>
+        refused(`${name}-cli-dropped-${n}`) &&
+        new RegExp(`${entry}.*\\(${refusal}\\)`).test(both(`${name}-cli-dropped-${n}`)),
+      show(`${name}-cli-dropped-${n}`)
+    );
+    criterion(
+      `${tag}: revoked, the mcp report is refused UNAVAILABLE`,
+      () => json(`${name}-mcp-dropped-${n}.out`)?.error?.code === 'UNAVAILABLE',
+      show(`${name}-mcp-dropped-${n}`)
+    );
+    criterion(
+      `${tag}: restored, visitor runs again by itself`,
+      () =>
+        ran(`${name}-reload-back-${n}`) &&
+        rowOf(`${name}-back-${n}`, 'visitor')?.state === 'running',
+      rows(`${name}-back-${n}`)
+    );
+    criterion(
+      `${tag}: restored, cli and mcp report read the greeting and write the journal`,
+      () =>
+        [`${name}-cli-back-${n}`, `${name}-mcp-back-${n}`].every((f) => {
+          const r = json(`${f}.out`);
+          return r?.greeting === 'hello' && r.journalWrite === 'ok';
+        }),
+      () => `${flat(both(`${name}-cli-back-${n}`))} | ${flat(text(`${name}-mcp-back-${n}.out`))}`
+    );
+  }
 
 // j: types.
 criterion(
