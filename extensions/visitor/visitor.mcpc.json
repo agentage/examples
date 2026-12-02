@@ -1,0 +1,96 @@
+{
+  "serverInfo": {
+    "name": "agentage-visitor",
+    "version": "0.1.0"
+  },
+  "tools": [
+    {
+      "description": "What neighbor shares, one journal write and the writes it refuses",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {},
+        "type": "object"
+      },
+      "name": "visitor_report",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "greeting": {
+            "type": "string"
+          },
+          "journalWrite": {
+            "type": "string"
+          },
+          "nick": {
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "body": {
+                  "type": "string"
+                },
+                "created_at": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "number"
+                }
+              },
+              "required": ["id", "body", "created_at"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "notesWrite": {
+            "type": "string"
+          },
+          "schemaChange": {
+            "type": "string"
+          },
+          "tokenLength": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "nick",
+          "greeting",
+          "tokenLength",
+          "notes",
+          "journalWrite",
+          "notesWrite",
+          "schemaChange"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "description": "Three reads outside the manifest and the codes they are refused with",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {},
+        "type": "object"
+      },
+      "name": "visitor_forbidden",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "database": {
+            "type": "string"
+          },
+          "pageSize": {
+            "type": "string"
+          },
+          "privateKey": {
+            "type": "string"
+          }
+        },
+        "required": ["pageSize", "privateKey", "database"],
+        "type": "object"
+      }
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "name": "@agentage/extension-neighbor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The neighbor extension: owns shared settings, secrets and SQLite databases for the D125 local proof",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agentage/examples.git",
+    "directory": "extensions/neighbor"
+  },
+  "engines": {
+    "node": ">=22",
+    "agentage": "^0.25"
+  },
+  "agentage": {
+    "id": "neighbor",
+    "parts": {
+      "mcp": true,
+      "cli": true
+    },
+    "commands": [
+      {
+        "name": "add",
+        "summary": "add a note",
+        "args": [
+          {
+            "name": "text",
+            "type": "string",
+            "required": true
+          }
+        ]
+      },
+      {
+        "name": "recent",
+        "summary": "print the nickname, the settings, whether the token is set and the recent notes"
+      }
+    ],
+    "settings": {
+      "greeting": {
+        "type": "string",
+        "default": "hello",
+        "share": "read"
+      },
+      "pageSize": {
+        "type": "integer",
+        "default": 5
+      },
+      "shared.userNickName": {
+        "type": "string",
+        "default": ""
+      }
+    },
+    "secrets": [
+      {
+        "name": "api-token",
+        "share": "read"
+      },
+      "private-key"
+    ],
+    "databases": {
+      "notes": {
+        "share": "read"
+      },
+      "journal": {
+        "share": "write"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "migrations",
+    "!dist/**/*.test.*"
+  ],
+  "scripts": {
+    "types": "node node_modules/@agentage/extension/dist/tool/cli.js types",
+    "build": "npm run types && tsc -p tsconfig.build.json",
+    "type-check": "node node_modules/@agentage/extension/dist/tool/cli.js types --check && tsc --noEmit -p tsconfig.eslint.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "verify": "npm run type-check && npm run lint && npm run format:check && npm run test:coverage && npm run build"
+  },
+  "dependencies": {
+    "@agentage/extension": "^0.25.6",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@agentage/cli": "^0.78.2",
+    "@types/node": "26.6.11",
+    "@typescript-eslint/eslint-plugin": "8.74.0",
+    "@typescript-eslint/parser": "8.74.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.1.9",
+    "eslint-plugin-prettier": "5.5.7",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  },
+  "keywords": [
+    "agentage",
+    "agentage-extension"
+  ]
+}

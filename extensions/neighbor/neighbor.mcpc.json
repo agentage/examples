@@ -1,0 +1,83 @@
+{
+  "serverInfo": {
+    "name": "agentage-neighbor",
+    "version": "0.1.0"
+  },
+  "tools": [
+    {
+      "description": "The nickname, the settings, whether the token is set and the recent notes",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {},
+        "type": "object"
+      },
+      "name": "neighbor_recent",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "greeting": {
+            "type": "string"
+          },
+          "hasToken": {
+            "type": "boolean"
+          },
+          "nick": {
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "body": {
+                  "type": "string"
+                },
+                "created_at": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "number"
+                }
+              },
+              "required": ["id", "body", "created_at"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "pageSize": {
+            "type": "number"
+          }
+        },
+        "required": ["nick", "greeting", "pageSize", "hasToken", "notes"],
+        "type": "object"
+      }
+    },
+    {
+      "description": "Add a note",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "text": {
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": ["text"],
+        "type": "object"
+      },
+      "name": "neighbor_add",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "number"
+          }
+        },
+        "required": ["id"],
+        "type": "object"
+      }
+    }
+  ]
+}

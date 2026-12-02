@@ -1,0 +1,88 @@
+{
+  "name": "@agentage/extension-visitor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The visitor extension: reads what neighbor shares, for the D125 local proof",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agentage/examples.git",
+    "directory": "extensions/visitor"
+  },
+  "engines": {
+    "node": ">=22",
+    "agentage": "^0.25"
+  },
+  "agentage": {
+    "id": "visitor",
+    "parts": {
+      "mcp": true,
+      "cli": true
+    },
+    "commands": [
+      {
+        "name": "report",
+        "summary": "read what neighbor shares and try the writes it may and may not do"
+      },
+      {
+        "name": "forbidden",
+        "summary": "try three reads outside the manifest and print the refusals"
+      }
+    ],
+    "settings": {
+      "shared.userNickName": {
+        "type": "string",
+        "default": ""
+      }
+    },
+    "uses": {
+      "settings": [
+        "neighbor.greeting"
+      ],
+      "secrets": [
+        "neighbor.api-token"
+      ],
+      "databases": [
+        "neighbor.notes",
+        "neighbor.journal:write"
+      ]
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*"
+  ],
+  "scripts": {
+    "types": "node node_modules/@agentage/extension/dist/tool/cli.js types --owner ../neighbor",
+    "build": "npm run types && tsc -p tsconfig.build.json",
+    "type-check": "node node_modules/@agentage/extension/dist/tool/cli.js types --owner ../neighbor --check && tsc --noEmit -p tsconfig.eslint.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "verify": "npm run type-check && npm run lint && npm run format:check && npm run test:coverage && npm run build"
+  },
+  "dependencies": {
+    "@agentage/extension": "^0.25.6",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@agentage/cli": "^0.78.2",
+    "@types/node": "26.6.11",
+    "@typescript-eslint/eslint-plugin": "8.74.0",
+    "@typescript-eslint/parser": "8.74.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.1.9",
+    "eslint-plugin-prettier": "5.5.7",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  },
+  "keywords": [
+    "agentage",
+    "agentage-extension"
+  ]
+}

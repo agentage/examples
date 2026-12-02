@@ -1,1 +1,3 @@
 # One line per extension folder that a merge must not release yet: the folder name, then why.
+neighbor local-only D125 proof: databases and uses run on a local host only, never released
+visitor local-only D125 proof: databases and uses run on a local host only, never released
