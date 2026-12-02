@@ -28,7 +28,7 @@ export const codeOf = (err: unknown): string => {
   return typeof code === 'string' ? code : 'ERROR';
 };
 
-const outcome = async (attempt: () => unknown): Promise<string> => {
+export const outcome = async (attempt: () => unknown): Promise<string> => {
   try {
     await attempt();
     return 'ok';
@@ -43,15 +43,6 @@ export const refusal = async (attempt: () => unknown): Promise<string> => {
   return result === 'ok' ? 'NOT_REFUSED' : result;
 };
 
-const orEmpty = (read: () => string): string => {
-  try {
-    return read();
-  } catch (err) {
-    if (codeOf(err) === 'NO_VALUE') return '';
-    throw err;
-  }
-};
-
 export interface Sources {
   nick: string;
   greeting: string;
@@ -60,9 +51,9 @@ export interface Sources {
   journal: Database;
 }
 
-// Every declared key through the typed accessors; the empty nickname default reads as NO_VALUE.
+// Every declared key through the typed accessors; the empty nickname default reads as ''.
 export const sourcesOf = (ctx: Shared): Sources => ({
-  nick: orEmpty(() => ctx.setting('shared.userNickName')),
+  nick: ctx.setting('shared.userNickName'),
   greeting: ctx.setting('neighbor.greeting'),
   token: ctx.secret('neighbor.api-token'),
   notes: ctx.db('neighbor.notes'),

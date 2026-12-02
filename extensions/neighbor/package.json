@@ -74,9 +74,9 @@
     "!dist/**/*.test.*"
   ],
   "scripts": {
-    "types": "node node_modules/@agentage/extension/dist/tool/cli.js types",
+    "types": "agentage-extension types",
     "build": "npm run types && tsc -p tsconfig.build.json",
-    "type-check": "node node_modules/@agentage/extension/dist/tool/cli.js types --check && tsc --noEmit -p tsconfig.eslint.json",
+    "type-check": "agentage-extension types --check && tsc --noEmit -p tsconfig.eslint.json",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

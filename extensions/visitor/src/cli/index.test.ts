@@ -54,4 +54,10 @@ describe('agentage visitor', () => {
       database: 'UNDECLARED',
     });
   });
+
+  it('seal loads node:sqlite: the cli process is not sealed', async () => {
+    const ctx = commandCtx();
+    expect(await create(ctx).seal()).toBe(0);
+    expect(printed(ctx)).toEqual({ sqlite: 'ok' });
+  });
 });

@@ -1,8 +1,9 @@
 import { type McpContext } from '@agentage/extension';
 import { z } from 'zod';
 import { forbidden, ForbiddenSchema, report, ReportSchema, sourcesOf } from '../lib/report.js';
+import { seal, SealSchema } from '../lib/seal.js';
 
-// The kit serves these as visitor_report and visitor_forbidden on POST /mcp.
+// The kit serves these as visitor_report, visitor_forbidden and visitor_seal on POST /mcp.
 export function create(ctx: McpContext) {
   ctx.tool(
     'report',
@@ -23,5 +24,15 @@ export function create(ctx: McpContext) {
       output: ForbiddenSchema,
     },
     () => forbidden(ctx)
+  );
+  ctx.tool(
+    'seal',
+    {
+      description: 'Whether this sealed part can load node:sqlite: ok or the refusal code',
+      scope: 'read',
+      input: z.object({}),
+      output: SealSchema,
+    },
+    () => seal()
   );
 }

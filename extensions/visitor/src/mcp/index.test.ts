@@ -21,12 +21,13 @@ afterAll(async () => {
 });
 
 describe('visitor mcp', () => {
-  it('registers report to write and forbidden to read', () => {
+  it('registers report to write, forbidden and seal to read', () => {
     const recorded = createTestContext({ extension: { id: 'visitor' } });
     create(recorded);
     expect(recorded.tools.map(({ name, spec }) => [name, spec.scope])).toEqual([
       ['report', 'write'],
       ['forbidden', 'read'],
+      ['seal', 'read'],
     ]);
   });
 

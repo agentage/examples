@@ -18,7 +18,7 @@ export type Recent = z.infer<typeof RecentSchema>;
 const codeOf = (err: unknown): unknown =>
   err instanceof Error ? (err as { code?: unknown }).code : undefined;
 
-// The kit reads an empty value as unset (NO_VALUE), so an empty default needs this too.
+// A secret has no default: one that is not set throws NO_VALUE.
 export const orEmpty = (read: () => string): string => {
   try {
     return read();
@@ -34,7 +34,7 @@ export const recent = async (ctx: Shared): Promise<Recent> => {
     .db('notes')
     .all<Note>('SELECT id, body, created_at FROM notes ORDER BY id DESC LIMIT ?', [pageSize]);
   return {
-    nick: orEmpty(() => ctx.setting('shared.userNickName')),
+    nick: ctx.setting('shared.userNickName'),
     greeting,
     pageSize,
     hasToken: Boolean(orEmpty(() => ctx.secrets.apiToken)),

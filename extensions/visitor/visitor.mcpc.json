@@ -91,6 +91,26 @@
         "required": ["pageSize", "privateKey", "database"],
         "type": "object"
       }
+    },
+    {
+      "description": "Whether this sealed part can load node:sqlite: ok or the refusal code",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {},
+        "type": "object"
+      },
+      "name": "visitor_seal",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "sqlite": {
+            "type": "string"
+          }
+        },
+        "required": ["sqlite"],
+        "type": "object"
+      }
     }
   ]
 }

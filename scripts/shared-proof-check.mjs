@@ -1,8 +1,9 @@
 // The judge of shared-proof.sh: a criterion is FAIL until its evidence passes, a step not run too.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 
-const [OUT, CONFIG, TOKEN, KEY] = process.argv.slice(2);
+const [OUT, CONFIG, TOKEN, KEY, WORK] = process.argv.slice(2);
 const results = [];
 
 const text = (file) => {
@@ -19,7 +20,13 @@ const json = (file) => {
     return undefined;
   }
 };
-const ran = (name) => text(`${name}.code`).trim() === '0';
+const code = (name) => text(`${name}.code`).trim();
+const ran = (name) => code(name) === '0';
+const refused = (name) => code(name) === '1';
+const both = (name) => `${text(`${name}.out`)}\n${text(`${name}.err`)}`;
+
+const flat = (s) => s.replace(/\s+/g, ' ').trim().slice(0, 300);
+const show = (name) => () => `exit ${code(name) || 'none'}: ${flat(both(name)) || 'no output'}`;
 
 const criterion = (name, test, evidence) => {
   let ok = false;
@@ -29,109 +36,350 @@ const criterion = (name, test, evidence) => {
     ok = false;
   }
   results.push(ok);
-  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok ? '' : `: ${evidence()}`}`);
+  let why = '';
+  if (!ok) {
+    try {
+      why = `: ${evidence()}`;
+    } catch (err) {
+      why = `: ${String(err)}`;
+    }
+  }
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${why}`);
 };
 
-const SURFACES = {
-  'cli neighbor recent': 'cli-recent.out',
-  'cli visitor report': 'cli-report.out',
-  'mcp neighbor_recent': 'mcp-recent.out',
-  'mcp visitor_report': 'mcp-report.out',
-};
-const REPORTS = { cli: 'cli-report.out', mcp: 'mcp-report.out' };
-const FORBIDDEN = { cli: 'cli-forbidden.out', mcp: 'mcp-forbidden.out' };
-const named = (code) =>
-  typeof code === 'string' &&
-  /^[A-Z][A-Z_]+$/.test(code) &&
-  !['NOT_REFUSED', 'ERROR'].includes(code);
-const flat = (file) => text(file).replace(/\s+/g, ' ').trim().slice(0, 300);
-const show = (file) => () => `${flat(file) || 'no output'} ${flat(file.replace('.out', '.err'))}`;
+const rowOf = (health, id) => json(`${health}.health`)?.extensions?.find((e) => e.id === id);
+const rows = (health) => () => JSON.stringify(json(`${health}.health`)?.extensions ?? null);
+const line = (name, key) =>
+  text(`${name}.out`)
+    .split('\n')
+    .find((l) => l.startsWith(`${key} `));
+const named = (s) => /^[A-Z][A-Z_]+$/.test(s ?? '') && !['NOT_REFUSED', 'ERROR'].includes(s);
 
-for (const step of ['config-nick', 'config-token', 'config-key', 'add'])
-  criterion(`step ${step} exits 0`, () => ran(step), show(`${step}.out`));
+// a, b: agentage config.
+criterion(
+  'a+b first secret (stdin) is stored; set exits 1 naming the secret neighbor still waits for',
+  () => refused('config-key') && /needs secret api-token/.test(both('config-key')),
+  show('config-key')
+);
+criterion(
+  'b secret neighbor.api-token set through stdin exits 0',
+  () => ran('config-token'),
+  show('config-token')
+);
+criterion(
+  'a config set shared.userNickName=ann exits 0',
+  () => ran('config-nick'),
+  show('config-nick')
+);
+criterion(
+  'a config get shared.userNickName prints ann',
+  () => ran('config-get-nick') && text('config-get-nick.out') === 'ann\n',
+  show('config-get-nick')
+);
+criterion(
+  'a config list shared shows ann, set',
+  () =>
+    ran('config-list-shared') &&
+    /\bann\s+set\b/.test(line('config-list-shared', 'shared.userNickName')),
+  show('config-list-shared')
+);
+for (const key of ['neighbor.api-token', 'neighbor.private-key'])
+  criterion(
+    `a config list shows ${key} as *** set`,
+    () => ran('config-list') && /\bsecret\s+\*\*\*\s+set\b/.test(line('config-list', key)),
+    show('config-list')
+  );
+criterion(
+  'a a wrong type is refused with exit 1',
+  () => refused('config-bad-type') && /not a valid integer/.test(both('config-bad-type')),
+  show('config-bad-type')
+);
+criterion(
+  'a an undeclared key is refused with exit 1',
+  () => refused('config-undeclared') && /not declared/.test(both('config-undeclared')),
+  show('config-undeclared')
+);
+criterion(
+  'a config get on a secret is refused with exit 1 and prints no value',
+  () => refused('config-get-secret') && /is a secret/.test(both('config-get-secret')),
+  show('config-get-secret')
+);
+criterion('a config unset exits 0', () => ran('config-unset'), show('config-unset'));
+criterion(
+  'a after unset, config get prints the empty default (exit 0)',
+  () => ran('config-get-default') && text('config-get-default.out') === '\n',
+  show('config-get-default')
+);
+criterion(
+  'a after unset, cli neighbor recent reads nick as an empty string',
+  () => ran('cli-recent-default') && json('cli-recent-default.out')?.nick === '',
+  show('cli-recent-default')
+);
+criterion(
+  'a after unset, mcp visitor_report reads nick as an empty string',
+  () => json('mcp-report-default.out')?.nick === '',
+  show('mcp-report-default')
+);
+criterion(
+  'a setting the nickname again exits 0',
+  () => ran('config-nick-again'),
+  show('config-nick-again')
+);
 
-// An install exits 1 while neighbor waits for its secrets; both must run once the values are set.
-const rows = () => json('configured.health')?.extensions ?? [];
 for (const id of ['neighbor', 'visitor'])
   criterion(
     `${id} runs once the values are set`,
-    () => rows().some((e) => e.id === id && e.state === 'running'),
-    () => JSON.stringify(rows())
+    () => rowOf('configured', id)?.state === 'running',
+    rows('configured')
   );
+criterion('c neighbor add exits 0', () => ran('add'), show('add'));
 
-for (const [surface, file] of Object.entries(SURFACES))
-  criterion(`nickname is ann in ${surface}`, () => json(file)?.nick === 'ann', show(file));
-
-for (const file of ['cli-recent.out', 'mcp-recent.out'])
+// c, d: the reads on both surfaces.
+const SURFACES = { cli: ['cli-recent', 'cli-report'], mcp: ['mcp-recent', 'mcp-report'] };
+for (const [surface, [recent, report]] of Object.entries(SURFACES)) {
+  const tag = surface === 'cli' ? 'c' : 'd';
+  const r = () => json(`${report}.out`);
   criterion(
-    `neighbor sees its token as a boolean (${file})`,
-    () => json(file)?.hasToken === true,
-    show(file)
-  );
-
-for (const [surface, file] of Object.entries(REPORTS)) {
-  const r = () => json(file);
-  criterion(
-    `visitor ${surface} sees the greeting hello`,
-    () => r()?.greeting === 'hello',
-    show(file)
+    `${tag} ${surface} neighbor recent: nick ann, token as a boolean, the note`,
+    () => {
+      const n = json(`${recent}.out`);
+      return (
+        n?.nick === 'ann' && n.hasToken === true && n.notes.some((x) => x.body === 'hello from ann')
+      );
+    },
+    show(recent)
   );
   criterion(
-    `visitor ${surface} sees the token length`,
-    () => r()?.tokenLength === TOKEN.length,
-    show(file)
+    `${tag} ${surface} visitor report: nick ann, greeting hello, token length only, the note`,
+    () =>
+      r()?.nick === 'ann' &&
+      r().greeting === 'hello' &&
+      r().tokenLength === TOKEN.length &&
+      r().notes.some((x) => x.body === 'hello from ann'),
+    show(report)
+  );
+  // e: the database rights.
+  criterion(
+    `e ${surface} insert into neighbor.journal (:write use) ok`,
+    () => r()?.journalWrite === 'ok',
+    show(report)
   );
   criterion(
-    `visitor ${surface} sees the neighbor's note`,
-    () => r()?.notes.some((n) => n.body === 'hello from ann'),
-    show(file)
-  );
-  criterion(`visitor ${surface} journalWrite ok`, () => r()?.journalWrite === 'ok', show(file));
-  criterion(
-    `visitor ${surface} notesWrite refused with a named code (${r()?.notesWrite})`,
-    () => named(r()?.notesWrite),
-    show(file)
+    `e ${surface} insert into neighbor.notes refused READ_ONLY`,
+    () => r()?.notesWrite === 'READ_ONLY',
+    show(report)
   );
   criterion(
-    `visitor ${surface} schemaChange refused with a named code (${r()?.schemaChange})`,
-    () => named(r()?.schemaChange),
-    show(file)
+    `e ${surface} CREATE TABLE on neighbor.journal refused NOT_ALLOWED`,
+    () => r()?.schemaChange === 'NOT_ALLOWED',
+    show(report)
   );
 }
+criterion(
+  'e the codes are the same on cli and mcp',
+  () => {
+    const [c, m] = [json('cli-report.out'), json('mcp-report.out')];
+    return (
+      named(c?.notesWrite) && c.notesWrite === m?.notesWrite && c.schemaChange === m.schemaChange
+    );
+  },
+  () => `${flat(text('cli-report.out'))} | ${flat(text('mcp-report.out'))}`
+);
+const journal = () => {
+  const db = new DatabaseSync(join(CONFIG, 'data/neighbor/sqlite/journal.db'), { readOnly: true });
+  try {
+    return db.prepare("SELECT count(*) AS n FROM entries WHERE who = 'visitor'").get().n;
+  } finally {
+    db.close();
+  }
+};
+const REPORTS = ['cli-report', 'mcp-report', 'mcp-report-default', 'offline-report'];
+const LATER = ['cli-restored', 'mcp-restored', 'mcp-recovered'];
+const written = () =>
+  [...REPORTS, ...LATER].filter((n) => json(`${n}.out`)?.journalWrite === 'ok').length;
+criterion(
+  'e the visitor journal rows are on disk, one per report that wrote',
+  () => written() >= REPORTS.length && journal() === written(),
+  () => `rows ${journal()}, reports that wrote ${written()}`
+);
 
-for (const [surface, file] of Object.entries(FORBIDDEN))
+// f: the three forbidden reads.
+for (const surface of ['cli', 'mcp'])
   for (const key of ['pageSize', 'privateKey', 'database'])
     criterion(
-      `visitor ${surface} forbidden ${key} refused UNDECLARED`,
-      () => json(file)?.[key] === 'UNDECLARED',
-      show(file)
+      `f ${surface} forbidden ${key} refused UNDECLARED`,
+      () => json(`${surface}-forbidden.out`)?.[key] === 'UNDECLARED',
+      show(`${surface}-forbidden`)
     );
+criterion(
+  'f the forbidden codes are the same on cli and mcp',
+  () => JSON.stringify(json('cli-forbidden.out')) === JSON.stringify(json('mcp-forbidden.out')),
+  () => `${flat(text('cli-forbidden.out'))} | ${flat(text('mcp-forbidden.out'))}`
+);
 
-// Every file under out/ and the config folder but the secret stores themselves.
-const files = (dir) =>
+// g: no secret value anywhere but the secret stores.
+const walk = (dir, skip = /$^/) =>
   readdirSync(dir, { recursive: true })
     .map((f) => join(dir, String(f)))
-    .filter((f) => statSync(f).isFile() && !/secrets\.json$|\/secrets\//.test(f));
+    .filter((f) => !skip.test(f) && statSync(f).isFile());
+const STORES = /\/secrets\.json$|\/run\/[^/]+\/secrets\//;
 const leaks = () =>
-  [...files(OUT), ...files(CONFIG)].filter((f) => {
+  [...walk(OUT), ...walk(CONFIG, STORES)].filter((f) => {
     const body = readFileSync(f, 'latin1');
     return body.includes(TOKEN) || body.includes(KEY);
   });
-const logged = () => files(join(CONFIG, 'logs')).some((f) => statSync(f).size > 0);
+const log = join(CONFIG, 'logs/daemon.log');
 criterion(
-  'no secret value in any output, log or data file (a daemon log is there)',
-  () => logged() && leaks().length === 0,
-  () => leaks().join(', ') || 'no log file under config/logs'
+  'g a daemon log and the value API reply are there to scan',
+  () => statSync(log).size > 0 && ran('values-api') && Array.isArray(json('values-api.out')?.data),
+  show('values-api')
+);
+criterion(
+  'g no secret value in any command output, the daemon log or the value API reply',
+  () => leaks().length === 0,
+  () => leaks().join(', ')
+);
+criterion(
+  'g the value API reports the secrets as set, without a value',
+  () => {
+    const n = json('values-api.out').data.find((r) => r.owner === 'neighbor');
+    return n.secrets.length === 2 && n.secrets.every((s) => s.set === true && !('value' in s));
+  },
+  show('values-api')
 );
 
-const visitorRow = () => json('dropped.health')?.extensions?.find((e) => e.id === 'visitor');
+// h: the cli commands with the daemon stopped.
+criterion('h daemon stop exits 0', () => ran('daemon-stop'), show('daemon-stop'));
 criterion(
-  'after neighbor drops share on greeting, visitor is failed with the reason',
+  'h with no daemon, cli neighbor recent works',
+  () => ran('offline-recent') && json('offline-recent.out')?.nick === 'ann',
+  show('offline-recent')
+);
+criterion(
+  'h with no daemon, cli visitor report works',
+  () => {
+    const r = json('offline-report.out');
+    return ran('offline-report') && r?.greeting === 'hello' && r.journalWrite === 'ok';
+  },
+  show('offline-report')
+);
+criterion(
+  'h the daemon was still down after those commands',
+  () => code('offline-health') !== '' && !ran('offline-health'),
+  show('offline-health')
+);
+criterion(
+  'h the daemon starts again and runs both',
+  () => ['neighbor', 'visitor'].every((id) => rowOf('restarted', id)?.state === 'running'),
+  rows('restarted')
+);
+
+// i: revocation and recovery.
+criterion(
+  'i after neighbor drops share on greeting, visitor is failed naming neighbor.greeting',
   () =>
     ran('reload') &&
-    visitorRow()?.state === 'failed' &&
-    /neighbor\.greeting/.test(JSON.stringify(visitorRow())),
-  () => JSON.stringify(visitorRow() ?? text('reload.out'))
+    rowOf('dropped', 'visitor')?.state === 'failed' &&
+    /neighbor\.greeting/.test(rowOf('dropped', 'visitor')?.error ?? ''),
+  rows('dropped')
+);
+criterion(
+  'i the revoked cli command fails with exit 1 and a named error',
+  () => refused('cli-revoked') && /neighbor\.greeting.*\((NOT_SHARED)\)/.test(both('cli-revoked')),
+  show('cli-revoked')
+);
+criterion(
+  'i the revoked mcp tool is refused UNAVAILABLE: visitor is failed',
+  () => {
+    const e = json('mcp-revoked.out')?.error;
+    return e?.code === 'UNAVAILABLE' && /visitor is failed/.test(e.message);
+  },
+  show('mcp-revoked')
+);
+criterion(
+  'i with share restored and neighbor reloaded, visitor runs again by itself',
+  () => ran('reload-restored') && rowOf('restored', 'visitor')?.state === 'running',
+  rows('restored')
+);
+criterion(
+  'i with share restored, cli visitor report reads the greeting',
+  () => ran('cli-restored') && json('cli-restored.out')?.greeting === 'hello',
+  show('cli-restored')
+);
+criterion(
+  'i with share restored and neighbor reloaded, mcp visitor report reads the greeting',
+  () => json('mcp-restored.out')?.greeting === 'hello',
+  show('mcp-restored')
+);
+criterion(
+  'i after a reload of visitor too, it runs and mcp visitor report reads the greeting',
+  () =>
+    ran('reload-visitor') &&
+    rowOf('visitor-reloaded', 'visitor')?.state === 'running' &&
+    json('mcp-recovered.out')?.greeting === 'hello',
+  () => `${rows('visitor-reloaded')()} | ${flat(text('mcp-recovered.out'))}`
+);
+
+// j: types.
+criterion(
+  'j types --check passes for neighbor',
+  () => ran('types-neighbor'),
+  show('types-neighbor')
+);
+criterion('j types --check passes for visitor', () => ran('types-visitor'), show('types-visitor'));
+criterion(
+  'j a renamed used key fails visitor types --check: not_conforming (KEY_NOT_FOUND)',
+  () => {
+    const e = json('types-renamed.out')?.error;
+    return (
+      refused('types-renamed') &&
+      e?.code === 'not_conforming' &&
+      /neighbor\.greeting.*\(KEY_NOT_FOUND\)/.test(e.message)
+    );
+  },
+  show('types-renamed')
+);
+criterion(
+  'j types --check passes again once restored',
+  () => ran('types-restored'),
+  show('types-restored')
+);
+
+// k: files on disk.
+const SQLITE = /\.(db|sqlite3?)(-wal|-shm|-journal)?$/;
+const sqliteDir = join(CONFIG, 'data/neighbor/sqlite');
+const stray = () =>
+  walk(WORK, /\/node_modules\//).filter((f) => SQLITE.test(f) && !f.startsWith(`${sqliteDir}/`));
+for (const name of ['notes.db', 'journal.db'])
+  criterion(
+    `k data/neighbor/sqlite/${name} exists`,
+    () => statSync(join(sqliteDir, name)).isFile(),
+    () => readdirSync(sqliteDir).join(', ')
+  );
+criterion(
+  'k no sqlite file outside data/neighbor/sqlite/',
+  () => stray().length === 0,
+  () =>
+    stray()
+      .map((f) => relative(WORK, f))
+      .join(', ')
+);
+criterion(
+  'k secrets.json is mode 0600',
+  () => (statSync(join(CONFIG, 'secrets.json')).mode & 0o777) === 0o600,
+  () => (statSync(join(CONFIG, 'secrets.json')).mode & 0o777).toString(8)
+);
+
+// l: the seal.
+criterion(
+  'l the sealed mcp part of visitor cannot load node:sqlite',
+  () => json('mcp-seal.out')?.sqlite === 'ERR_UNKNOWN_BUILTIN_MODULE',
+  show('mcp-seal')
+);
+criterion(
+  'l control: the unsealed cli part of visitor loads it',
+  () => ran('cli-seal') && json('cli-seal.out')?.sqlite === 'ok',
+  show('cli-seal')
 );
 
 const failed = results.filter((ok) => !ok).length;
