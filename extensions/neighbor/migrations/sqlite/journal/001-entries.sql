@@ -1,0 +1,5 @@
+CREATE TABLE entries (
+  id INTEGER PRIMARY KEY,
+  who TEXT NOT NULL,
+  at TEXT NOT NULL
+);

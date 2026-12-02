@@ -21,6 +21,8 @@ jobs:
     outputs:
       matrix: ${{ steps.pick.outputs.matrix }}
       any: ${{ steps.pick.outputs.any }}
+      estate: ${{ steps.pick.outputs.estate }}
+      any-estate: ${{ steps.pick.outputs.any-estate }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -46,11 +48,16 @@ jobs:
             picked=$(sed -n 's#^extensions/\([^/]*\)/.*#\1#p' <<<"$files" | sort -u | grep -Fxf <(echo "$all") || true)
           fi
           matrix=$(for n in $picked; do
-            jq -c --arg dir "extensions/$n" '{id: .agentage.id, dir: $dir, cli: ((.agentage.parts.cli // false) != false)}' "extensions/$n/package.json"
+            jq -c --arg dir "extensions/$n" '{id: .agentage.id, dir: $dir, cli: ((.agentage.parts.cli // false) != false), localOnly: ((.agentage.databases // {} | length) > 0 or ([.agentage.uses // {} | .[] | length] | add // 0) > 0)}' "extensions/$n/package.json"
           done | jq -cs '{include: .}')
+          # databases or uses run on a local host only (the kit's LOCAL_ONLY): no image, no estate gate.
+          estate=$(jq -c '{include: [.include[] | select(.localOnly | not)]}' <<<"$matrix")
           echo "picked: $(echo $picked)" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "local only: $(jq -r '[.include[] | select(.localOnly) | .id] | join(" ")' <<<"$matrix")" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           echo "any=$([ -n "$picked" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "estate=$estate" >> "$GITHUB_OUTPUT"
+          echo "any-estate=$(jq -r '.include | length > 0' <<<"$estate")" >> "$GITHUB_OUTPUT"
 
   verify:
     name: ${{ matrix.id }} verify and check
@@ -91,13 +98,13 @@ jobs:
   local:
     name: ${{ matrix.id }} up and the e2e gate on local
     needs: changes
-    if: needs.changes.outputs.any == 'true'
+    if: needs.changes.outputs.any-estate == 'true'
     runs-on: ubuntu-latest
     # The gate on docker stays under 10 minutes (about 3 on 2026-11-06); slower is a regression.
     timeout-minutes: 10
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}
+      matrix: ${{ fromJSON(needs.changes.outputs.estate) }}
     defaults:
       run:
         working-directory: ${{ matrix.dir }}
