@@ -89,7 +89,7 @@
     "zod": "^4.2.0"
   },
   "devDependencies": {
-    "@agentage/cli": "^0.78.2",
+    "@agentage/cli": "^0.79.0",
     "@types/node": "26.6.11",
     "@typescript-eslint/eslint-plugin": "8.74.0",
     "@typescript-eslint/parser": "8.74.0",
