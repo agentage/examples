@@ -34,7 +34,7 @@ jobs:
           cache-dependency-path: extensions/*/package-lock.json
 
       # A hold line without a reason fails the run (release-hold.sh), so a typo never releases a held folder.
-      # A held folder leaves this checkout (sparse), so the cli neither sees it nor tags it.
+      # A held folder leaves this checkout (sparse), so the cli neither sees it nor tags it; .github stays for the scripts.
       - name: Hold the extensions named in .github/release-hold
         id: hold
         run: |
@@ -51,7 +51,7 @@ jobs:
             fi
           done
           if [ "${#keep[@]}" -lt "$(find extensions -mindepth 1 -maxdepth 1 -type d | wc -l)" ]; then
-            git sparse-checkout set --cone "${keep[@]}"
+            git sparse-checkout set --cone .github "${keep[@]}"
           fi
           test -z "$(git status --porcelain)"
           echo "any=$([ "${#keep[@]}" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"

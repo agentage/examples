@@ -8,7 +8,7 @@ fi
 CLI=$(realpath "$1")
 NODE=$(realpath "$2")
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-WORK=$(mktemp -d "${TMPDIR:-/tmp}/shared-proof-XXXXXX")
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/shared-proof-XXXXXX") || exit 1
 OUT=$WORK/out
 mkdir -p "$OUT"
 # The cli's shebang, the daemon and its children all run on this Node.
@@ -17,9 +17,16 @@ export PATH
 export AGENTAGE_CONFIG_DIR=$WORK/config
 AGENTAGE_DAEMON_PORT=${AGENTAGE_DAEMON_PORT:-$("$NODE" -e "const s=require('net').createServer().listen(0,'127.0.0.1',()=>{console.log(s.address().port);s.close()})")}
 export AGENTAGE_DAEMON_PORT
+# 4243 is the real daemon of this machine: the proof never touches it.
+if [ "$AGENTAGE_DAEMON_PORT" = 4243 ]; then
+  echo 'FAIL setup: AGENTAGE_DAEMON_PORT 4243 is the real daemon; use another port' >&2
+  rm -rf "$WORK"
+  exit 2
+fi
 unset AGENTAGE_TOKEN
+# Two lengths (28 and 36), so the token length that visitor reports cannot be the key's.
 TOKEN="tok-$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')"
-KEY="key-$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')"
+KEY="key-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
 BASE="http://127.0.0.1:$AGENTAGE_DAEMON_PORT"
 # A stray relative path of any command lands here, where the file check sees it.
 cd "$WORK" || exit 1
@@ -89,6 +96,9 @@ step install-visitor "$CLI" extension install "$WORK/visitor"
 printf '%s' "$KEY" | step config-key "$CLI" config set neighbor.private-key
 printf '%s' "$TOKEN" | step config-token "$CLI" config set neighbor.api-token
 step config-nick "$CLI" config set shared.userNickName=ann
+# Values other than the defaults (hello, 5), so a read of the default cannot pass.
+step config-greeting "$CLI" config set neighbor.greeting=howdy
+step config-page-size "$CLI" config set neighbor.pageSize=3
 step config-get-nick "$CLI" config get shared.userNickName
 step config-list-shared "$CLI" config list shared
 step config-list "$CLI" config list
@@ -150,8 +160,8 @@ step reload-visitor host POST /host/extensions/visitor/reload '{}'
 settle visitor-reloaded
 step mcp-recovered mcp visitor report
 
-# i2: revoke and restore twice more in this one daemon session: the greeting, then the journal
-# share from write to read (a :write use then fails) and back.
+# i2: revoke and restore twice more in this one daemon session: the greeting, the token and the
+# notes shares dropped, the journal share from write to read (a :write use then fails), each back.
 cycle() {
   local name=$1 drop=$2 n
   for n in 1 2; do
@@ -169,6 +179,8 @@ cycle() {
 }
 cycle greeting 'del(.agentage.settings.greeting.share)'
 cycle journal '.agentage.databases.journal.share = "read"'
+cycle token '.agentage.secrets |= map(if type == "object" and .name == "api-token" then .name else . end)'
+cycle notes 'del(.agentage.databases.notes.share)'
 
 # The daemon log is whole once it stops; the judge reads it after.
 step daemon-stop-final "$CLI" daemon stop

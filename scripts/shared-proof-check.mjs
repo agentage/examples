@@ -25,7 +25,9 @@ const ran = (name) => code(name) === '0';
 const refused = (name) => code(name) === '1';
 const both = (name) => `${text(`${name}.out`)}\n${text(`${name}.err`)}`;
 
-const flat = (s) => s.replace(/\s+/g, ' ').trim().slice(0, 300);
+// A FAIL line never prints a secret value: both are masked before the cut.
+const mask = (s) => s.replaceAll(TOKEN, '<token>').replaceAll(KEY, '<key>');
+const flat = (s) => mask(s).replace(/\s+/g, ' ').trim().slice(0, 300);
 const show = (name) => () => `exit ${code(name) || 'none'}: ${flat(both(name)) || 'no output'}`;
 
 const criterion = (name, test, evidence) => {
@@ -53,6 +55,16 @@ const line = (name, key) =>
   text(`${name}.out`)
     .split('\n')
     .find((l) => l.startsWith(`${key} `));
+// The configured values (shared-proof.sh), not the manifest defaults hello and 5.
+const GREETING = 'howdy';
+const PAGE_SIZE = 3;
+const NOTE = 'hello from ann';
+// What visitor reads from neighbor: the configured greeting, the token by length, the note.
+const reads = (r) =>
+  r?.greeting === GREETING &&
+  r.tokenLength === TOKEN.length &&
+  Array.isArray(r.notes) &&
+  r.notes.some((x) => x.body === NOTE);
 const named = (s) => /^[A-Z][A-Z_]+$/.test(s ?? '') && !['NOT_REFUSED', 'ERROR'].includes(s);
 
 // a, b: agentage config.
@@ -70,6 +82,16 @@ criterion(
   'a config set shared.userNickName=ann exits 0',
   () => ran('config-nick'),
   show('config-nick')
+);
+criterion(
+  `a config set neighbor.greeting=${GREETING} exits 0`,
+  () => ran('config-greeting'),
+  show('config-greeting')
+);
+criterion(
+  `a config set neighbor.pageSize=${PAGE_SIZE} exits 0`,
+  () => ran('config-page-size'),
+  show('config-page-size')
 );
 criterion(
   'a config get shared.userNickName prints ann',
@@ -140,22 +162,22 @@ for (const [surface, [recent, report]] of Object.entries(SURFACES)) {
   const tag = surface === 'cli' ? 'c' : 'd';
   const r = () => json(`${report}.out`);
   criterion(
-    `${tag} ${surface} neighbor recent: nick ann, token as a boolean, the note`,
+    `${tag} ${surface} neighbor recent: nick ann, greeting ${GREETING}, pageSize ${PAGE_SIZE}, token as a boolean, the note`,
     () => {
       const n = json(`${recent}.out`);
       return (
-        n?.nick === 'ann' && n.hasToken === true && n.notes.some((x) => x.body === 'hello from ann')
+        n?.nick === 'ann' &&
+        n.greeting === GREETING &&
+        n.pageSize === PAGE_SIZE &&
+        n.hasToken === true &&
+        n.notes.some((x) => x.body === NOTE)
       );
     },
     show(recent)
   );
   criterion(
-    `${tag} ${surface} visitor report: nick ann, greeting hello, token length only, the note`,
-    () =>
-      r()?.nick === 'ann' &&
-      r().greeting === 'hello' &&
-      r().tokenLength === TOKEN.length &&
-      r().notes.some((x) => x.body === 'hello from ann'),
+    `${tag} ${surface} visitor report: nick ann, greeting ${GREETING}, token length only, the note`,
+    () => r()?.nick === 'ann' && reads(r()),
     show(report)
   );
   // e: the database rights.
@@ -185,17 +207,22 @@ criterion(
   },
   () => `${flat(text('cli-report.out'))} | ${flat(text('mcp-report.out'))}`
 );
-const journal = () => {
-  const db = new DatabaseSync(join(CONFIG, 'data/neighbor/sqlite/journal.db'), { readOnly: true });
+const query = (name, sql) => {
+  const db = new DatabaseSync(join(CONFIG, `data/neighbor/sqlite/${name}.db`), { readOnly: true });
   try {
-    return db.prepare("SELECT count(*) AS n FROM entries WHERE who = 'visitor'").get().n;
+    return db.prepare(sql).all();
   } finally {
     db.close();
   }
 };
+const journal = () =>
+  query('journal', "SELECT count(*) AS n FROM entries WHERE who = 'visitor'")[0].n;
+const notesRows = () => query('notes', 'SELECT body FROM notes').map((x) => x.body);
+const journalTables = () =>
+  query('journal', "SELECT name FROM sqlite_master WHERE type = 'table'").map((x) => x.name);
 const REPORTS = ['cli-report', 'mcp-report', 'mcp-report-default', 'offline-report'];
 const LATER = ['cli-restored', 'mcp-restored', 'mcp-recovered'];
-for (const name of ['greeting', 'journal'])
+for (const name of ['greeting', 'journal', 'token', 'notes'])
   for (const n of [1, 2])
     for (const f of ['cli-dropped', 'mcp-dropped', 'cli-back', 'mcp-back'])
       LATER.push(`${name}-${f}-${n}`);
@@ -205,6 +232,17 @@ criterion(
   'e the visitor journal rows are on disk, one per report that wrote',
   () => written() >= REPORTS.length && journal() === written(),
   () => `rows ${journal()}, reports that wrote ${written()}`
+);
+
+criterion(
+  'e the refused notes inserts left no row on disk: notes.db holds only the note neighbor added',
+  () => JSON.stringify(notesRows()) === JSON.stringify([NOTE]),
+  () => JSON.stringify(notesRows())
+);
+criterion(
+  'e the refused CREATE TABLE left no table on disk: journal.db has entries and no marks',
+  () => journalTables().includes('entries') && !journalTables().includes('marks'),
+  () => JSON.stringify(journalTables())
 );
 
 // f: the three forbidden reads.
@@ -263,7 +301,7 @@ criterion(
   'h with no daemon, cli visitor report works',
   () => {
     const r = json('offline-report.out');
-    return ran('offline-report') && r?.greeting === 'hello' && r.journalWrite === 'ok';
+    return ran('offline-report') && reads(r) && r.journalWrite === 'ok';
   },
   show('offline-report')
 );
@@ -307,12 +345,12 @@ criterion(
 );
 criterion(
   'i with share restored, cli visitor report reads the greeting',
-  () => ran('cli-restored') && json('cli-restored.out')?.greeting === 'hello',
+  () => ran('cli-restored') && json('cli-restored.out')?.greeting === GREETING,
   show('cli-restored')
 );
 criterion(
   'i with share restored and neighbor reloaded, mcp visitor report reads the greeting',
-  () => json('mcp-restored.out')?.greeting === 'hello',
+  () => json('mcp-restored.out')?.greeting === GREETING,
   show('mcp-restored')
 );
 criterion(
@@ -320,7 +358,7 @@ criterion(
   () =>
     ran('reload-visitor') &&
     rowOf('visitor-reloaded', 'visitor')?.state === 'running' &&
-    json('mcp-recovered.out')?.greeting === 'hello',
+    json('mcp-recovered.out')?.greeting === GREETING,
   () => `${rows('visitor-reloaded')()} | ${flat(text('mcp-recovered.out'))}`
 );
 
@@ -329,6 +367,8 @@ criterion(
 const CYCLES = {
   greeting: ['neighbor\\.greeting', 'NOT_SHARED'],
   journal: ['neighbor\\.journal:write', 'WRITE_ON_READ'],
+  token: ['neighbor\\.api-token', 'NOT_SHARED'],
+  notes: ['neighbor\\.notes', 'NOT_SHARED'],
 };
 for (const [name, [entry, refusal]] of Object.entries(CYCLES))
   for (const n of [1, 2]) {
@@ -350,8 +390,11 @@ for (const [name, [entry, refusal]] of Object.entries(CYCLES))
       show(`${name}-cli-dropped-${n}`)
     );
     criterion(
-      `${tag}: revoked, the mcp report is refused UNAVAILABLE`,
-      () => json(`${name}-mcp-dropped-${n}.out`)?.error?.code === 'UNAVAILABLE',
+      `${tag}: revoked, the mcp report is refused UNAVAILABLE naming visitor as failed`,
+      () => {
+        const e = json(`${name}-mcp-dropped-${n}.out`)?.error;
+        return e?.code === 'UNAVAILABLE' && /^visitor is failed\b/.test(e.message);
+      },
       show(`${name}-mcp-dropped-${n}`)
     );
     criterion(
@@ -362,11 +405,11 @@ for (const [name, [entry, refusal]] of Object.entries(CYCLES))
       rows(`${name}-back-${n}`)
     );
     criterion(
-      `${tag}: restored, cli and mcp report read the greeting and write the journal`,
+      `${tag}: restored, cli and mcp report read greeting, token and note and write the journal`,
       () =>
         [`${name}-cli-back-${n}`, `${name}-mcp-back-${n}`].every((f) => {
           const r = json(`${f}.out`);
-          return r?.greeting === 'hello' && r.journalWrite === 'ok';
+          return reads(r) && r.journalWrite === 'ok';
         }),
       () => `${flat(both(`${name}-cli-back-${n}`))} | ${flat(text(`${name}-mcp-back-${n}.out`))}`
     );

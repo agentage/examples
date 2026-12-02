@@ -41,26 +41,30 @@ scripts/shared-proof.sh <agentage cli binary> <node binary>   # KEEP=1 keeps the
 It needs a cli with `agentage config` and a Node with SQLite `setAuthorizer` (24.10 or later).
 In a temp `AGENTAGE_CONFIG_DIR` on a free port (or `AGENTAGE_DAEMON_PORT`) it installs copies of
 both folders and runs each step once; it prints PASS or FAIL per criterion and exits 1 on any
-FAIL. A step that did not run is a FAIL. The criteria, by letter:
+FAIL. A step that did not run is a FAIL, and a FAIL line masks the token and the key. It
+refuses port 4243 (the real daemon). The criteria, by letter:
 
-- a: `config set shared.userNickName=ann`, `config get` prints `ann`, `config list shared` shows
-  it; a wrong type, an undeclared key and `config get` on a secret exit 1; `config list` shows
+- a: `config set shared.userNickName=ann`, `neighbor.greeting=howdy` and `neighbor.pageSize=3`
+  (not the defaults), `config get` prints `ann`, `config list shared` shows it; a wrong type, an undeclared key and `config get` on a secret exit 1; `config list` shows
   secrets as `***`; `config unset` gives the empty default back, read as `""` on both surfaces.
 - b: both neighbor secrets through stdin; the first exits 1 naming the secret neighbor still
   waits for.
 - c, d: `neighbor recent` and `visitor report` on the cli and as mcp tools on `/mcp/<id>`: the
-  nickname, the shared greeting, the token as a boolean or a length, the note.
+  nickname, the configured greeting (and `pageSize` for neighbor), the token as a boolean or a
+  length (the token and the key have different lengths), the note.
 - e: the journal insert is ok, the notes insert is `READ_ONLY`, `CREATE TABLE` on the journal is
-  `NOT_ALLOWED`, the same on both surfaces; the journal rows are on disk.
+  `NOT_ALLOWED`, the same on both surfaces; the journal rows are on disk, `notes.db` holds no
+  visitor row and `journal.db` no table from the refused `CREATE TABLE`.
 - f: the three forbidden reads are `UNDECLARED` on both surfaces.
 - g: no secret value in any output, the daemon log or the `/host/values` reply.
 - h: the cli commands work with the daemon stopped, and it stays stopped.
 - i: drop `share` from `neighbor.greeting` and reload neighbor: visitor is failed with the reason,
   its cli command exits 1 with `NOT_SHARED`, its mcp tool is `UNAVAILABLE`; restore and reload
   neighbor: visitor runs again and reads the greeting on both surfaces.
-- i2: in the same daemon session, two more rounds each of dropping the greeting share
-  (`NOT_SHARED`) and of making the journal share `read` (`WRITE_ON_READ` for the `:write` use),
-  each restored: visitor fails by name, then runs again by itself and writes the journal.
+- i2: in the same daemon session, two rounds each of dropping the greeting, `api-token` and
+  `notes` shares (`NOT_SHARED`) and of making the journal share `read` (`WRITE_ON_READ` for the
+  `:write` use), each restored: visitor fails by name (its mcp tool `UNAVAILABLE`, "visitor is
+  failed"), then runs again by itself, reads the greeting, token and note and writes the journal.
 - j: `agentage extension types --check` passes for both; with the greeting renamed in the
   installed neighbor manifest, visitor's check fails `not_conforming (KEY_NOT_FOUND)`.
 - k: `data/neighbor/sqlite/notes.db` and `journal.db` exist, no sqlite file is anywhere else,
