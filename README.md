@@ -41,7 +41,7 @@ npx agentage extension check      # the kit's six rules
 
 CI runs `verify`, `check`, `agentage extension up --docker` and the e2e tests for each folder that a change touches. A change outside `extensions/` tests all folders. The job `ci-required` is green when all of them pass. A pull request is tested against the agentage/e2e branch of the same name when it exists, else the repo variable `E2E_REF`, else master.
 
-To start a new extension, run `npx @agentage/cli@latest extension create <id> --no-install`. The template comes from [agentage/kit](https://github.com/agentage/kit).
+To add an extension, run `npx @agentage/cli@latest extension create <id> <parts> --blank --no-install --into extensions`. Then make the three root edits that the cli prints: a floor for the id in the `MIN_EXECUTED` map of `.github/workflows/ci.yml`, a row in `agentage/e2e` `extensions.json`, and a row in the table above. The full steps are on the [build page](https://github.com/agentage/kit/blob/master/docs/build-an-extension.md).
 
 ## How a change is released
 
@@ -68,7 +68,6 @@ cd extensions/probe && npm ci && npm run verify && npx agentage extension check
 - Never edit `openapi.json` or `probe.mcpc.json` by hand. They are generated; `agentage extension check --write` refreshes them.
 - Never tag, publish or run the release workflow by hand. A merge to master releases.
 - Run `agentage extension up`, `install`, `setup` and `update` only in a throwaway environment: they change the local daemon.
-- Run `agentage extension create` with `--no-install`.
 - Deeper rules: [CLAUDE.md](CLAUDE.md) (`AGENTS.md` links to it), one per extension folder, and [docs/release.md](docs/release.md).
 
 ## Related
