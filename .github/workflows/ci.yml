@@ -16,7 +16,7 @@ permissions:
 jobs:
   ci:
     name: CI
-    uses: agentage/kit/.github/workflows/_extension-ci.yml@72ee1e8207f21117dc9e03ff84f39ed379e70bdf # v0.25.12+
+    uses: agentage/kit/.github/workflows/_extension-ci.yml@bc83c7a29b77f55c63ba877649f081b366b2649f # v0.25.12+
     with:
       # The fewest gate tests each extension must run (probe ran 55 on 2026-11-06); a new id needs a floor here.
       min-executed: '{"probe":"30","fixture":"25"}'
