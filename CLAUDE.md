@@ -20,13 +20,13 @@ before you change it.
   the folder.
 - Never bump a version and never push a tag: a merge to master releases each changed folder with a
   date version `YYYY.MDD.N` and the tag `<id>@<version>`. A released version never changes.
-- A new extension folder needs a `MIN_EXECUTED` floor in `ci.yml` and a row in agentage/e2e.
+- A new extension folder: see `README.md` "How to work on it". It needs a `MIN_EXECUTED` floor and a row in agentage/e2e.
   Exception: a local-only folder (it declares `databases` or `uses`) has neither and a line in
   `.github/release-hold`; `ci.yml` keeps it out of the `local` job.
 - `.github/release-hold` keeps a folder out of the release; each line names its reason. Remove the
   line only when that reason is gone.
 - Merge a pull request that moves files with "rebase", so `git log --follow` keeps the history.
-- Commands, in the extension folder: `npm ci`, `npm run verify`, `npx agentage extension check`, one test with `npx vitest run <file>`. Never run `extension create` without `--no-install`.
+- Commands, in the extension folder: `npm ci`, `npm run verify`, `npx agentage extension check`, one test with `npx vitest run <file>`.
 - Never publish, tag or dispatch the release by hand, and never commit a secret.
 - UI (an `app`, `ui` or `pages` part) MUST be built from `@agentage/components`. Look in the catalog
   first: <https://components.next.agentage.io>. Compose from its components and pattern pages
