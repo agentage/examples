@@ -41,7 +41,7 @@
   <rect x="1178" y="150" width="170" height="120" rx="13" fill="#11161f" stroke="#2a3140" stroke-width="1"/>
   <text x="1263" y="192" text-anchor="middle" font-size="13" font-weight="700" letter-spacing="1.5" fill="#b48eff">THE ESTATE</text>
   <text x="1263" y="218" text-anchor="middle" font-size="12.5" fill="#9aa4b2">runs the images</text>
-  <text x="1263" y="242" text-anchor="middle" font-size="12" fill="#8b949e">next.agentage.io</text>
+  <text x="1263" y="242" text-anchor="middle" font-size="12" fill="#8b949e">agentage.io</text>
   
   <line x1="918" y1="210" x2="963" y2="210" stroke="#8b949e" stroke-width="1.4" marker-end="url(#arrow)"/>
   <text x="940.5" y="200" text-anchor="middle" font-size="10.5" fill="#8b949e">merge</text>
