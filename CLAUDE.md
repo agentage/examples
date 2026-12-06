@@ -26,6 +26,8 @@ before you change it.
   the docker gate (`probe`, `neighbor`), so it needs the floor and the row too.
 - A folder that declares `secrets` needs a value for each before `up --docker`. `ci.yml` passes
   `.github/scripts/secret-env.sh`, which prints an `off` value for each declared secret (`neighbor`).
+- The docker gate of a folder with a cli part installs the folder on a daemon, which runs it built.
+  `.github/ci/<id>.after-up.sh` is the hook of the kit workflow after `up`; `neighbor` builds there.
 - `.github/release-hold` keeps a folder out of the release; each line names its reason. Remove the
   line only when that reason is gone.
 - Merge a pull request that moves files with "rebase", so `git log --follow` keeps the history.
