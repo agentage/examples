@@ -26,7 +26,7 @@ npx agentage extension check      # PASS probe <version> conforms (7 rules)
 
 Each folder is a whole npm package with its own `package.json` and lock file. There are no npm workspaces. Each folder README says how to run it.
 
-`visitor` is local-only: it declares `uses`, which only the local daemon serves. It is never released (`.github/release-hold`), and CI runs only its `verify` and `check`. `neighbor` declares databases and no `uses`: CI also runs its docker gate, and it is never released (`.github/release-hold`).
+`visitor` is local-only: it declares `uses`, which only the local daemon serves. It is never released (`.github/release-hold`), and CI runs only its `verify` and `check`. `neighbor` declares databases and no `uses`: CI also runs its docker gate, and it is never released (`.github/release-hold`). It declares two secrets; CI gives each an `off` value (`.github/scripts/secret-env.sh`).
 
 ## How to work on it
 

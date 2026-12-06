@@ -24,6 +24,8 @@ before you change it.
   Exception: a local-only folder (it declares `uses`) has neither and a line in `.github/release-hold`;
   `ci.yml` keeps it out of the `local` job. A folder that declares `databases` and no `uses` keeps
   the docker gate (`probe`, `neighbor`), so it needs the floor and the row too.
+- A folder that declares `secrets` needs a value for each before `up --docker`. `ci.yml` passes
+  `.github/scripts/secret-env.sh`, which prints an `off` value for each declared secret (`neighbor`).
 - `.github/release-hold` keeps a folder out of the release; each line names its reason. Remove the
   line only when that reason is gone.
 - Merge a pull request that moves files with "rebase", so `git log --follow` keeps the history.
