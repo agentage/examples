@@ -12,7 +12,7 @@ You need Node 22 or newer, npm 10 or newer and git.
 git clone https://github.com/agentage/examples && cd examples/extensions/probe
 npm ci
 npm run verify
-npx agentage extension check      # PASS probe <version> conforms (6 rules)
+npx agentage extension check      # PASS probe <version> conforms (7 rules)
 ```
 
 ## What is in this repo
@@ -36,7 +36,7 @@ Work inside one extension folder:
 cd extensions/<id>
 npm ci
 npm run verify                    # type-check, lint, format, tests with coverage, build
-npx agentage extension check      # the kit's six rules
+npx agentage extension check      # the kit's seven rules
 ```
 
 CI runs `verify`, `check`, `agentage extension up --docker` and the e2e tests for each folder that a change touches. A change outside `extensions/` tests all folders. The job `ci-required` is green when all of them pass. A pull request is tested against the agentage/e2e branch of the same name when it exists, else the repo variable `E2E_REF`, else master.

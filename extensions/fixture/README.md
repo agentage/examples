@@ -9,7 +9,7 @@ You need Node 22 or newer, npm 10 or newer and git. Run the commands in this fol
 ```bash
 npm ci
 npm run verify
-npx agentage extension check      # PASS fixture <version> conforms (6 rules)
+npx agentage extension check      # PASS fixture <version> conforms (7 rules)
 ```
 
 Use `npx agentage` here: the lock file pins the cli version.
@@ -30,7 +30,7 @@ Setting `gateFail` (default `false`): when `true`, `GET /api/fixture/ping` answe
 
 ```bash
 npm run verify                    # type-check, lint, format, tests with coverage, build
-npx agentage extension check      # the kit's six rules
+npx agentage extension check      # the kit's seven rules
 ```
 
 CI then runs `agentage extension up --docker` and the e2e gate. The gate lives in a private repo.

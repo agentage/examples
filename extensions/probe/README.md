@@ -9,7 +9,7 @@ You need Node 22 or newer, npm 10 or newer and git. Run the commands in this fol
 ```bash
 npm ci
 npm run verify
-npx agentage extension check      # PASS probe <version> conforms (6 rules)
+npx agentage extension check      # PASS probe <version> conforms (7 rules)
 ```
 
 Use `npx agentage` here: the lock file pins the cli version.
@@ -31,11 +31,15 @@ Each part is one folder that does one job and exports `create(ctx)`. The ui part
 
 Details of each part: [docs/parts.md](docs/parts.md).
 
+## The `lite` database
+
+`lite` is a SQLite database with one file for each user, declared under `agentage.databases` with its schema in `migrations/sqlite/lite/`. The code reaches it through `ctx.db('lite')` and names no user: the host opens the file of the caller. The api part serves `POST /api/probe/lite/entries`, `GET /api/probe/lite/entries` and `GET /api/probe/lite/whoami`.
+
 ## Checks
 
 ```bash
 npm run verify                     # type-check, lint, format, tests with coverage, build
-npx agentage extension check       # the kit's six rules
+npx agentage extension check       # the kit's seven rules
 npx agentage extension up --docker # needs Docker; each part's /health is asserted
 npm run test:e2e                   # needs Chromium: npx playwright install chromium
 ```

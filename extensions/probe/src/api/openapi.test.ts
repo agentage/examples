@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { EchoQuerySchema } from '../lib/echo.schema.js';
 import { EmitBodySchema } from '../lib/emit.schema.js';
+import { EntryBodySchema } from '../lib/lite.js';
 import { TicksQuerySchema } from '../lib/ticks.js';
 import { create } from './index.js';
 
@@ -63,6 +64,8 @@ const invalid = {
 
 const TickSchema = z.object({ id: z.string(), job: z.string(), tickedAt: z.iso.datetime() });
 
+const EntrySchema = z.object({ id: z.int(), label: z.string(), created_at: z.string() });
+
 // The api's contract, generated from its Zod schemas; the kit serves the committed copy.
 const generated = () => ({
   openapi: '3.1.0',
@@ -99,6 +102,29 @@ const generated = () => ({
           '202': ok(z.object({ exiting: z.literal(true) })),
           '400': invalid,
         },
+      },
+    },
+    '/api/probe/lite/entries': {
+      post: {
+        operationId: 'addEntry',
+        security: [{ pat: [`${id}:write`] }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: json(EntryBodySchema) } },
+        },
+        responses: { '201': ok(z.object({ id: z.int() })), '400': invalid },
+      },
+      get: {
+        operationId: 'listEntries',
+        security: [{ pat: [`${id}:read`] }],
+        responses: { '200': ok(z.array(EntrySchema)) },
+      },
+    },
+    '/api/probe/lite/whoami': {
+      get: {
+        operationId: 'liteWhoami',
+        security: [{ pat: [`${id}:read`] }],
+        responses: { '200': ok(z.object({ entries: z.int() })) },
       },
     },
   },

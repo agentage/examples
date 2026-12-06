@@ -6,15 +6,15 @@ host (the daemon) serves. It has no image, no estate row and no release (`.githu
 
 ## What it proves
 
-| Manifest                                          | Shared                        |
-| ------------------------------------------------- | ----------------------------- |
-| setting `greeting` (default `hello`)              | `share: read`                 |
-| setting `pageSize` (default 5)                    | no                            |
-| setting `shared.userNickName`                     | one value for every declarer  |
-| secret `api-token`                                | `share: read`                 |
-| secret `private-key`                              | no                            |
-| database `notes` (`migrations/sqlite/notes/`)     | `type: sqlite`, `share: read` |
-| database `journal` (`migrations/sqlite/journal/`) | `share: write` (data only)    |
+| Manifest                                          | Shared                                     |
+| ------------------------------------------------- | ------------------------------------------ |
+| setting `greeting` (default `hello`)              | `share: read`                              |
+| setting `pageSize` (default 5)                    | no                                         |
+| setting `shared.userNickName`                     | one value for every declarer               |
+| secret `api-token`                                | `share: read`                              |
+| secret `private-key`                              | no                                         |
+| database `notes` (`migrations/sqlite/notes/`)     | `type: sqlite`, `share: read`              |
+| database `journal` (`migrations/sqlite/journal/`) | `type: sqlite`, `share: write` (data only) |
 
 - Both databases are per user (`data/<user>/neighbor/sqlite/<name>/db.sqlite`, `_local` with no
   sign-in) and have no `global` key. The schema is only in `migrations/`; the code never creates a table.
