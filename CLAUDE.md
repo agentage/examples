@@ -26,10 +26,7 @@ before you change it.
   the docker gate (`probe`, `neighbor`), so it needs the floor and the row too.
   From 20 executed tests up, the floor is 90 percent of a green run (agentage/e2e `docs/workflows.md`, "Floors").
   `optional-widget-tests: true` runs the Playwright and axe tests only where a folder has `test:e2e`;
-  `optional-widget-tests.test.sh` keeps `probe` and `fixture` from losing that script.
-  From 20 executed tests up, the floor is 90 percent of a green run (agentage/e2e `docs/workflows.md`, "Floors").
-  `optional-widget-tests: true` runs the Playwright and axe tests only where a folder has `test:e2e`;
-  `optional-widget-tests.test.sh` keeps `probe` and `fixture` from losing that script.
+  `optional-widget-tests.test.sh` fails for a folder that uses Playwright and has no such script.
 - A folder that declares `secrets` needs a value for each before `up --docker`. `ci.yml` passes
   `.github/scripts/secret-env.sh`, which prints an `off` value for each declared secret (`neighbor`).
 - The docker gate of a folder with a cli part installs the folder on a daemon, which runs it built.
