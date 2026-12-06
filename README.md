@@ -21,12 +21,12 @@ npx agentage extension check      # PASS probe <version> conforms (7 rules)
 | -------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------- |
 | [`extensions/probe`](extensions/probe)       | `probe`    | one of every part kind: pages, ui, api, mcp, worker, store, cli, app                        |
 | [`extensions/fixture`](extensions/fixture)   | `fixture`  | three parts (pages, api, app): the test extension of the release loop                       |
-| [`extensions/neighbor`](extensions/neighbor) | `neighbor` | local-only: shares a setting, a secret and SQLite databases (D125)                          |
+| [`extensions/neighbor`](extensions/neighbor) | `neighbor` | shares a setting, a secret and SQLite databases (D125); never released                      |
 | [`extensions/visitor`](extensions/visitor)   | `visitor`  | local-only: reads what `neighbor` shares; `scripts/shared-proof.sh` proves both on a daemon |
 
 Each folder is a whole npm package with its own `package.json` and lock file. There are no npm workspaces. Each folder README says how to run it.
 
-`neighbor` and `visitor` are local-only: they declare `databases` and `uses`, which only the local daemon serves. They are never released (`.github/release-hold`), and CI runs only their `verify` and `check`.
+`visitor` is local-only: it declares `uses`, which only the local daemon serves. It is never released (`.github/release-hold`), and CI runs only its `verify` and `check`. `neighbor` declares databases and no `uses`: CI also runs its docker gate, and it is never released (`.github/release-hold`).
 
 ## How to work on it
 
