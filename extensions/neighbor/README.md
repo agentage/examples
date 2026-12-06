@@ -1,8 +1,10 @@
 # neighbor
 
 The owner side of the D125 proof: an extension that shares a setting, a secret and two SQLite
-databases with the `visitor` extension. Local-only: it declares `databases`, which only a local
-host (the daemon) serves. It has no image, no estate row and no release (`.github/release-hold`).
+databases with the `visitor` extension. It declares `databases` and no `uses`, so CI runs its docker
+gate: `up --docker` with an `off` value for each of its two secrets, then the gate with its floor
+and its e2e row. Only its release is held: no estate row and no release (`.github/release-hold`).
+Only `uses` makes a folder local-only (`visitor`).
 
 ## What it proves
 
