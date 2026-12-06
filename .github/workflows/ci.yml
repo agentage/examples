@@ -16,14 +16,20 @@ permissions:
 jobs:
   ci:
     name: CI
-    uses: agentage/kit/.github/workflows/_extension-ci.yml@bc83c7a29b77f55c63ba877649f081b366b2649f # v0.25.12+
+    uses: agentage/kit/.github/workflows/_extension-ci.yml@c674e6fd615c0d4e4a9b2dc39556bcd83cbc0179 # v0.26.0+
     with:
       # The fewest gate tests each extension must run (probe ran 55 on 2026-11-06); a new id needs a floor here.
-      min-executed: '{"probe":"30","fixture":"25"}'
+      # An extension with databases and no uses keeps the docker gate (kit #339): probe and neighbor.
+      min-executed: '{"probe":"30","fixture":"25","neighbor":"2"}'
+      # Only probe and fixture have their own Playwright suite (test:e2e).
+      optional-widget-tests: true
+      # An extension with secrets needs a value for each before up --docker: neighbor (api-token, private-key).
+      secret-env-script: .github/scripts/secret-env.sh
       scripts: |
         .github/scripts/release-hold.test.sh
         .github/scripts/npm-publisher-check.test.sh
         .github/scripts/app-sheet-colours.test.sh
+        .github/scripts/secret-env.test.sh
     secrets:
       PAT_TOKEN: ${{ secrets.PAT_TOKEN }}
 

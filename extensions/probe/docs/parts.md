@@ -49,6 +49,10 @@ Source: [`src/api`](../src/api/index.ts).
   cleanly. The estate starts it again. Local `up` does not, so call it last.
 - `emit` also accepts `fail`. It throws after the log, span and event rows are written. The
   answer is 500 with the error code `INTERNAL`.
+- `POST /api/probe/lite/entries` needs `probe:write` and takes `{ "label": "text" }` with 1 to 100 characters. It answers 201 with the `id` of the new row.
+- `GET /api/probe/lite/entries` needs `probe:read` and returns the newest 100 rows.
+- `GET /api/probe/lite/whoami` needs `probe:read` and returns the number of rows of the caller.
+- The three `lite` routes use the `lite` database, one SQLite file for each user. No query names a user.
 - `openapi.json` describes these routes.
 
 ## mcp
@@ -71,6 +75,7 @@ Source: [`migrations/`](../migrations), [`seeds/`](../seeds).
 
 - The store is postgres.
 - The api image's `node dist/store/migrate.js` applies the migrations and seeds.
+- `migrations/sqlite/` is not the store's: the store entry never applies it. The host applies each file when it opens the database of a user (`lite`).
 
 ## cli
 

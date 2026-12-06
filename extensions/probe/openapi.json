@@ -1,36 +1,18 @@
 {
   "openapi": "3.1.0",
-  "info": {
-    "title": "probe",
-    "version": "0.9.3"
-  },
-  "components": {
-    "securitySchemes": {
-      "pat": {
-        "type": "http",
-        "scheme": "bearer"
-      }
-    }
-  },
+  "info": { "title": "probe", "version": "0.9.3" },
+  "components": { "securitySchemes": { "pat": { "type": "http", "scheme": "bearer" } } },
   "paths": {
     "/api/probe/echo": {
       "get": {
         "operationId": "echo",
-        "security": [
-          {
-            "pat": ["probe:read"]
-          }
-        ],
+        "security": [{ "pat": ["probe:read"] }],
         "parameters": [
           {
             "name": "msg",
             "in": "query",
             "required": true,
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200
-            }
+            "schema": { "type": "string", "minLength": 1, "maxLength": 200 }
           }
         ],
         "responses": {
@@ -41,27 +23,15 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "const": true
-                    },
+                    "success": { "type": "boolean", "const": true },
                     "data": {
                       "type": "object",
-                      "properties": {
-                        "msg": {
-                          "type": "string"
-                        },
-                        "caller": {
-                          "type": "string"
-                        }
-                      },
+                      "properties": { "msg": { "type": "string" }, "caller": { "type": "string" } },
                       "required": ["msg", "caller"]
                     },
                     "meta": {
                       "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
+                      "propertyNames": { "type": "string" },
                       "additionalProperties": {}
                     }
                   },
@@ -77,25 +47,13 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "const": false
-                    },
+                    "success": { "type": "boolean", "const": false },
                     "error": {
                       "type": "object",
                       "properties": {
-                        "code": {
-                          "type": "string",
-                          "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$"
-                        },
-                        "message": {
-                          "type": "string",
-                          "minLength": 1
-                        },
-                        "agcid": {
-                          "type": "string",
-                          "pattern": "^[0-9a-f]{32}$"
-                        },
+                        "code": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$" },
+                        "message": { "type": "string", "minLength": 1 },
+                        "agcid": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
                         "details": {
                           "anyOf": [
                             {
@@ -103,12 +61,8 @@
                               "items": {
                                 "type": "object",
                                 "properties": {
-                                  "field": {
-                                    "type": "string"
-                                  },
-                                  "message": {
-                                    "type": "string"
-                                  }
+                                  "field": { "type": "string" },
+                                  "message": { "type": "string" }
                                 },
                                 "required": ["field", "message"],
                                 "additionalProperties": false
@@ -116,9 +70,7 @@
                             },
                             {
                               "type": "object",
-                              "propertyNames": {
-                                "type": "string"
-                              },
+                              "propertyNames": { "type": "string" },
                               "additionalProperties": {}
                             }
                           ]
@@ -158,10 +110,7 @@
             "name": "cursor",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9_-]{1,26}$"
-            }
+            "schema": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,26}$" }
           }
         ],
         "responses": {
@@ -172,21 +121,14 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "const": true
-                    },
+                    "success": { "type": "boolean", "const": true },
                     "data": {
                       "type": "array",
                       "items": {
                         "type": "object",
                         "properties": {
-                          "id": {
-                            "type": "string"
-                          },
-                          "job": {
-                            "type": "string"
-                          },
+                          "id": { "type": "string" },
+                          "job": { "type": "string" },
                           "tickedAt": {
                             "type": "string",
                             "format": "date-time",
@@ -235,25 +177,13 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "const": false
-                    },
+                    "success": { "type": "boolean", "const": false },
                     "error": {
                       "type": "object",
                       "properties": {
-                        "code": {
-                          "type": "string",
-                          "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$"
-                        },
-                        "message": {
-                          "type": "string",
-                          "minLength": 1
-                        },
-                        "agcid": {
-                          "type": "string",
-                          "pattern": "^[0-9a-f]{32}$"
-                        },
+                        "code": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$" },
+                        "message": { "type": "string", "minLength": 1 },
+                        "agcid": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
                         "details": {
                           "anyOf": [
                             {
@@ -261,12 +191,8 @@
                               "items": {
                                 "type": "object",
                                 "properties": {
-                                  "field": {
-                                    "type": "string"
-                                  },
-                                  "message": {
-                                    "type": "string"
-                                  }
+                                  "field": { "type": "string" },
+                                  "message": { "type": "string" }
                                 },
                                 "required": ["field", "message"],
                                 "additionalProperties": false
@@ -274,9 +200,7 @@
                             },
                             {
                               "type": "object",
-                              "propertyNames": {
-                                "type": "string"
-                              },
+                              "propertyNames": { "type": "string" },
                               "additionalProperties": {}
                             }
                           ]
@@ -298,25 +222,14 @@
     "/api/probe/emit": {
       "post": {
         "operationId": "emit",
-        "security": [
-          {
-            "pat": ["probe:write"]
-          }
-        ],
+        "security": [{ "pat": ["probe:write"] }],
         "requestBody": {
           "required": false,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": {
-                  "fail": {
-                    "type": "boolean"
-                  },
-                  "exit": {
-                    "type": "boolean"
-                  }
-                },
+                "properties": { "fail": { "type": "boolean" }, "exit": { "type": "boolean" } },
                 "additionalProperties": false
               }
             }
@@ -330,28 +243,20 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "const": true
-                    },
+                    "success": { "type": "boolean", "const": true },
                     "data": {
                       "type": "object",
                       "properties": {
                         "emitted": {
                           "type": "array",
-                          "items": {
-                            "type": "string",
-                            "enum": ["log", "span", "event"]
-                          }
+                          "items": { "type": "string", "enum": ["log", "span", "event"] }
                         }
                       },
                       "required": ["emitted"]
                     },
                     "meta": {
                       "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
+                      "propertyNames": { "type": "string" },
                       "additionalProperties": {}
                     }
                   },
@@ -367,25 +272,15 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "const": true
-                    },
+                    "success": { "type": "boolean", "const": true },
                     "data": {
                       "type": "object",
-                      "properties": {
-                        "exiting": {
-                          "type": "boolean",
-                          "const": true
-                        }
-                      },
+                      "properties": { "exiting": { "type": "boolean", "const": true } },
                       "required": ["exiting"]
                     },
                     "meta": {
                       "type": "object",
-                      "propertyNames": {
-                        "type": "string"
-                      },
+                      "propertyNames": { "type": "string" },
                       "additionalProperties": {}
                     }
                   },
@@ -401,25 +296,13 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "const": false
-                    },
+                    "success": { "type": "boolean", "const": false },
                     "error": {
                       "type": "object",
                       "properties": {
-                        "code": {
-                          "type": "string",
-                          "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$"
-                        },
-                        "message": {
-                          "type": "string",
-                          "minLength": 1
-                        },
-                        "agcid": {
-                          "type": "string",
-                          "pattern": "^[0-9a-f]{32}$"
-                        },
+                        "code": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$" },
+                        "message": { "type": "string", "minLength": 1 },
+                        "agcid": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
                         "details": {
                           "anyOf": [
                             {
@@ -427,12 +310,8 @@
                               "items": {
                                 "type": "object",
                                 "properties": {
-                                  "field": {
-                                    "type": "string"
-                                  },
-                                  "message": {
-                                    "type": "string"
-                                  }
+                                  "field": { "type": "string" },
+                                  "message": { "type": "string" }
                                 },
                                 "required": ["field", "message"],
                                 "additionalProperties": false
@@ -440,9 +319,7 @@
                             },
                             {
                               "type": "object",
-                              "propertyNames": {
-                                "type": "string"
-                              },
+                              "propertyNames": { "type": "string" },
                               "additionalProperties": {}
                             }
                           ]
@@ -454,6 +331,183 @@
                   },
                   "required": ["success", "error"],
                   "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/probe/lite/entries": {
+      "post": {
+        "operationId": "addEntry",
+        "security": [{ "pat": ["probe:write"] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "label": { "type": "string", "minLength": 1, "maxLength": 100 } },
+                "required": ["label"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "the envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": ["id"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": false },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$" },
+                        "message": { "type": "string", "minLength": 1 },
+                        "agcid": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+                        "details": {
+                          "anyOf": [
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "field": { "type": "string" },
+                                  "message": { "type": "string" }
+                                },
+                                "required": ["field", "message"],
+                                "additionalProperties": false
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "propertyNames": { "type": "string" },
+                              "additionalProperties": {}
+                            }
+                          ]
+                        }
+                      },
+                      "required": ["code", "message", "agcid"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["success", "error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listEntries",
+        "security": [{ "pat": ["probe:read"] }],
+        "responses": {
+          "200": {
+            "description": "the envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {
+                      "maxItems": 100,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "label": { "type": "string" },
+                          "created_at": { "type": "string" }
+                        },
+                        "required": ["id", "label", "created_at"]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/probe/lite/whoami": {
+      "get": {
+        "operationId": "liteWhoami",
+        "security": [{ "pat": ["probe:read"] }],
+        "responses": {
+          "200": {
+            "description": "the envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "entries": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": ["entries"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
                 }
               }
             }

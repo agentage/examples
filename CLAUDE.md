@@ -21,8 +21,13 @@ before you change it.
 - Never bump a version and never push a tag: a merge to master releases each changed folder with a
   date version `YYYY.MDD.N` and the tag `<id>@<version>`. A released version never changes.
 - A new extension folder: see `README.md` "How to work on it". It needs a `MIN_EXECUTED` floor and a row in agentage/e2e.
-  Exception: a local-only folder (it declares `databases` or `uses`) has neither and a line in
-  `.github/release-hold`; `ci.yml` keeps it out of the `local` job.
+  Exception: a local-only folder (it declares `uses`) has neither and a line in `.github/release-hold`;
+  `ci.yml` keeps it out of the `local` job. A folder that declares `databases` and no `uses` keeps
+  the docker gate (`probe`, `neighbor`), so it needs the floor and the row too.
+- A folder that declares `secrets` needs a value for each before `up --docker`. `ci.yml` passes
+  `.github/scripts/secret-env.sh`, which prints an `off` value for each declared secret (`neighbor`).
+- The docker gate of a folder with a cli part installs the folder on a daemon, which runs it built.
+  `.github/ci/<id>.after-up.sh` is the hook of the kit workflow after `up`; `neighbor` builds there.
 - `.github/release-hold` keeps a folder out of the release; each line names its reason. Remove the
   line only when that reason is gone.
 - Merge a pull request that moves files with "rebase", so `git log --follow` keeps the history.
