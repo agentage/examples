@@ -207,8 +207,10 @@ criterion(
   },
   () => `${flat(text('cli-report.out'))} | ${flat(text('mcp-report.out'))}`
 );
-const query = (name, sql) => {
-  const db = new DatabaseSync(join(CONFIG, `data/neighbor/sqlite/${name}.db`), { readOnly: true });
+// Databases are per user: data/<user>/neighbor/sqlite/<name>/db.sqlite, `_local` with no sign-in.
+const dbFile = (user, name) => join(CONFIG, `data/${user}/neighbor/sqlite/${name}/db.sqlite`);
+const query = (name, sql, user = '_local') => {
+  const db = new DatabaseSync(dbFile(user, name), { readOnly: true });
   try {
     return db.prepare(sql).all();
   } finally {
@@ -235,12 +237,12 @@ criterion(
 );
 
 criterion(
-  'e the refused notes inserts left no row on disk: notes.db holds only the note neighbor added',
+  'e the refused notes inserts left no row on disk: the notes database holds only the note neighbor added',
   () => JSON.stringify(notesRows()) === JSON.stringify([NOTE]),
   () => JSON.stringify(notesRows())
 );
 criterion(
-  'e the refused CREATE TABLE left no table on disk: journal.db has entries and no marks',
+  'e the refused CREATE TABLE left no table on disk: the journal database has entries and no marks',
   () => journalTables().includes('entries') && !journalTables().includes('marks'),
   () => JSON.stringify(journalTables())
 );
@@ -442,17 +444,17 @@ criterion(
 
 // k: files on disk.
 const SQLITE = /\.(db|sqlite3?)(-wal|-shm|-journal)?$/;
-const sqliteDir = join(CONFIG, 'data/neighbor/sqlite');
-const stray = () =>
-  walk(WORK, /\/node_modules\//).filter((f) => SQLITE.test(f) && !f.startsWith(`${sqliteDir}/`));
-for (const name of ['notes.db', 'journal.db'])
+const OWNED =
+  /\/data\/(_local|user_bob)\/neighbor\/sqlite\/(notes|journal)\/db\.sqlite(-wal|-shm)?$/;
+const stray = () => walk(WORK, /\/node_modules\//).filter((f) => SQLITE.test(f) && !OWNED.test(f));
+for (const name of ['notes', 'journal'])
   criterion(
-    `k data/neighbor/sqlite/${name} exists`,
-    () => statSync(join(sqliteDir, name)).isFile(),
-    () => readdirSync(sqliteDir).join(', ')
+    `k data/_local/neighbor/sqlite/${name}/db.sqlite exists`,
+    () => statSync(dbFile('_local', name)).isFile(),
+    () => readdirSync(join(CONFIG, 'data'), { recursive: true }).join(', ')
   );
 criterion(
-  'k no sqlite file outside data/neighbor/sqlite/',
+  'k no sqlite file outside data/<user>/neighbor/sqlite/<name>/',
   () => stray().length === 0,
   () =>
     stray()
@@ -475,6 +477,49 @@ criterion(
   'l control: the unsealed cli part of visitor loads it',
   () => ran('cli-seal') && json('cli-seal.out')?.sqlite === 'ok',
   show('cli-seal')
+);
+
+// m: one handle, two users: each user reads and writes only the rows of their own folder.
+const notesOf = (name) => json(`${name}.out`)?.notes?.map((x) => x.body);
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+criterion(
+  'm as a second user, neighbor recent reads no note of the first user',
+  () => ran('bob-signin') && same(notesOf('mcp-bob-recent'), []),
+  show('mcp-bob-recent')
+);
+criterion(
+  'm the second user adds a note and visitor report reads that note only, and writes its own journal',
+  () => {
+    const r = json('mcp-bob-report.out');
+    return (
+      same(
+        r?.notes?.map((x) => x.body),
+        ['hello from bob']
+      ) && r.journalWrite === 'ok'
+    );
+  },
+  show('mcp-bob-report')
+);
+criterion(
+  'm signed out again, neighbor recent reads the first user note and not the second user note',
+  () => same(notesOf('mcp-local-recent'), [NOTE]),
+  show('mcp-local-recent')
+);
+criterion(
+  'm on disk each user has a notes database with its own note only',
+  () =>
+    same(
+      query('notes', 'SELECT body FROM notes', 'user_bob').map((x) => x.body),
+      ['hello from bob']
+    ) && same(notesRows(), [NOTE]),
+  () => `${JSON.stringify(notesRows())}`
+);
+criterion(
+  'm the visitor journal rows of the second user are in the second user journal only',
+  () =>
+    query('journal', "SELECT count(*) AS n FROM entries WHERE who = 'visitor'", 'user_bob')[0].n ===
+    1,
+  () => 'bob journal'
 );
 
 const failed = results.filter((ok) => !ok).length;

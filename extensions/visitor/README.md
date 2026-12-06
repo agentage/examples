@@ -53,8 +53,8 @@ refuses port 4243 (the real daemon). The criteria, by letter:
   nickname, the configured greeting (and `pageSize` for neighbor), the token as a boolean or a
   length (the token and the key have different lengths), the note.
 - e: the journal insert is ok, the notes insert is `READ_ONLY`, `CREATE TABLE` on the journal is
-  `NOT_ALLOWED`, the same on both surfaces; the journal rows are on disk, `notes.db` holds no
-  visitor row and `journal.db` no table from the refused `CREATE TABLE`.
+  `NOT_ALLOWED`, the same on both surfaces; the journal rows are on disk, the notes database holds no
+  visitor row and the journal database no table from the refused `CREATE TABLE`.
 - f: the three forbidden reads are `UNDECLARED` on both surfaces.
 - g: no secret value in any output, the daemon log or the `/host/values` reply.
 - h: the cli commands work with the daemon stopped, and it stays stopped.
@@ -67,6 +67,12 @@ refuses port 4243 (the real daemon). The criteria, by letter:
   failed"), then runs again by itself, reads the greeting, token and note and writes the journal.
 - j: `agentage extension types --check` passes for both; with the greeting renamed in the
   installed neighbor manifest, visitor's check fails `not_conforming (KEY_NOT_FOUND)`.
-- k: `data/neighbor/sqlite/notes.db` and `journal.db` exist, no sqlite file is anywhere else,
+- k: `data/_local/neighbor/sqlite/notes/db.sqlite` and `journal/db.sqlite` exist (a database
+  belongs to the signed-in user, `_local` with none), no sqlite file is anywhere else,
   `secrets.json` is 0600.
 - l: the sealed mcp part cannot load `node:sqlite`; the unsealed cli part can (the control).
+- m: one handle, two users. The proof signs in as a second user (an `auth.json` whose platform token
+  has another `sub`; the daemon restarts the children as that user): `neighbor_recent` reads none of
+  the first user's notes, a note it adds and the visitor journal row are in `data/user_bob/...`
+  only, and signed out again the first user's note is back. The schema is only in
+  `migrations/sqlite/<name>/`: a `CREATE TABLE` at run time is refused (`NOT_ALLOWED`, criterion e).
