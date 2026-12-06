@@ -33,7 +33,7 @@ Details of each part: [docs/parts.md](docs/parts.md).
 
 ## The `lite` database
 
-`lite` is a SQLite database with one file for each user, declared under `agentage.databases` with its schema in `migrations/sqlite/lite/`. The code reaches it through `ctx.db('lite')` and names no user: the host opens the file of the caller. The api part serves `POST /api/probe/lite/entries`, `GET /api/probe/lite/entries` and `GET /api/probe/lite/whoami`.
+`lite` is a SQLite database with one file for each user, declared under `agentage.databases` with its schema in `migrations/sqlite/lite/`. The host applies the schema when it opens the file of a user; the store entry never applies it. The code reaches the database through `ctx.db('lite')` and names no user: the host opens the file of the caller. The api part serves `POST /api/probe/lite/entries`, `GET /api/probe/lite/entries` and `GET /api/probe/lite/whoami`.
 
 ## Checks
 

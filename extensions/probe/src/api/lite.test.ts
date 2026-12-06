@@ -52,6 +52,20 @@ describe('the lite database routes', () => {
     expect(await other.json()).toEqual({ success: true, data: { entries: 0 } });
   });
 
+  it('lists at most 100 rows, the newest first', async () => {
+    const before = (
+      (await (await sa.fetch('/api/probe/lite/whoami')).json()) as { data: { entries: number } }
+    ).data.entries;
+    for (let i = 1; i <= 101; i += 1) await post(sa, { label: `row ${i}` });
+    const { data } = (await (await sa.fetch('/api/probe/lite/entries')).json()) as {
+      data: { id: number }[];
+    };
+    const last = before + 101;
+    expect(data).toHaveLength(100);
+    expect(data[0]?.id).toBe(last);
+    expect(data.at(-1)?.id).toBe(last - 99);
+  }, 15_000);
+
   it('refuses a body with a user, an empty label or no label', async () => {
     for (const body of [{ label: 'x', user: 'usr_b' }, { label: '' }, {}]) {
       expect((await post(sa, body)).status).toBe(400);

@@ -75,6 +75,7 @@ Source: [`migrations/`](../migrations), [`seeds/`](../seeds).
 
 - The store is postgres.
 - The api image's `node dist/store/migrate.js` applies the migrations and seeds.
+- `migrations/sqlite/` is not the store's: the store entry never applies it. The host applies each file when it opens the database of a user (`lite`).
 
 ## cli
 

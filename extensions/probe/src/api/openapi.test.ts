@@ -117,7 +117,7 @@ const generated = () => ({
       get: {
         operationId: 'listEntries',
         security: [{ pat: [`${id}:read`] }],
-        responses: { '200': ok(z.array(EntrySchema)) },
+        responses: { '200': ok(z.array(EntrySchema).max(100)) },
       },
     },
     '/api/probe/lite/whoami': {

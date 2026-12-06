@@ -447,6 +447,7 @@
                   "properties": {
                     "success": { "type": "boolean", "const": true },
                     "data": {
+                      "maxItems": 100,
                       "type": "array",
                       "items": {
                         "type": "object",
