@@ -1,9 +1,16 @@
-import { Router } from 'express';
+import { type Request, type Response, Router } from 'express';
 import { ok, parse, type PartContext } from '@agentage/extension';
 import { EchoQuerySchema } from '../lib/echo.schema.js';
-import { addEntry, countEntries, EntryBodySchema, listEntries } from '../lib/lite.js';
+import { addEntry, countEntries, dbFailure, EntryBodySchema, listEntries } from '../lib/lite.js';
 import { recentTicks, TicksQuerySchema } from '../lib/ticks.js';
 import { emit } from './emit.js';
+
+// A route of the lite database: a failure of `ctx.db()` answers with its status; any other error goes to the kit.
+const lite =
+  (route: (req: Request, res: Response) => Promise<void>) => (req: Request, res: Response) =>
+    route(req, res).catch((err: unknown) => {
+      throw dbFailure(err) ?? err;
+    });
 
 // The kit mounts this router at /api/probe/.
 export const create = (ctx: PartContext): Router => {
@@ -20,13 +27,24 @@ export const create = (ctx: PartContext): Router => {
     res.json(ok(ticks, { pagination }));
   });
   router.post('/emit', emit(ctx));
-  router.post('/lite/entries', async (req, res) => {
-    const { label } = parse(EntryBodySchema, req.body ?? {}, 'Invalid body');
-    res.status(201).json(ok({ id: await addEntry(ctx, label) }));
-  });
-  router.get('/lite/entries', async (_req, res) => res.json(ok(await listEntries(ctx))));
-  router.get('/lite/whoami', async (_req, res) =>
-    res.json(ok({ entries: await countEntries(ctx) }))
+  router.post(
+    '/lite/entries',
+    lite(async (req, res) => {
+      const { label } = parse(EntryBodySchema, req.body ?? {}, 'Invalid body');
+      res.status(201).json(ok({ id: await addEntry(ctx, label) }));
+    })
+  );
+  router.get(
+    '/lite/entries',
+    lite(async (_req, res) => {
+      res.json(ok(await listEntries(ctx)));
+    })
+  );
+  router.get(
+    '/lite/whoami',
+    lite(async (_req, res) => {
+      res.json(ok({ entries: await countEntries(ctx) }));
+    })
   );
   return router;
 };

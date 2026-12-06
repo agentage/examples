@@ -1,4 +1,4 @@
-import { createTestContext, startTestServer } from '@agentage/extension';
+import { createTestContext, SharedError, startTestServer } from '@agentage/extension';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { create } from './index.js';
 
@@ -69,6 +69,40 @@ describe('the lite database routes', () => {
   it('refuses a body with a user, an empty label or no label', async () => {
     for (const body of [{ label: 'x', user: 'usr_b' }, { label: '' }, {}]) {
       expect((await post(sa, body)).status).toBe(400);
+    }
+  });
+
+  it('answers a failure of ctx.db() with its kind: 503 when the service cannot answer, 500 with the cause otherwise', async () => {
+    // A context whose database call fails as the kit reports it; the server copies the context it receives.
+    const own = createTestContext();
+    let failure: SharedError = new SharedError('UNAVAILABLE', 'the data service is not reachable');
+    const server = await startTestServer({
+      create,
+      ctx: {
+        ...own,
+        db: () => {
+          throw failure;
+        },
+      },
+    });
+    try {
+      const down = await server.fetch('/api/probe/lite/entries');
+      expect(down.status).toBe(503);
+      expect(down.headers.get('retry-after')).toBe('30');
+      expect(await down.json()).toMatchObject({
+        success: false,
+        error: { code: 'UNAVAILABLE', message: 'the data service is not reachable' },
+      });
+      failure = new SharedError('BAD_SQL', 'no such table: entries');
+      const fault = await server.fetch('/api/probe/lite/whoami');
+      expect(fault.status).toBe(500);
+      expect(await fault.json()).toMatchObject({
+        success: false,
+        error: { code: 'INTERNAL', message: 'no such table: entries' },
+      });
+    } finally {
+      await server.close();
+      await own.close();
     }
   });
 });
