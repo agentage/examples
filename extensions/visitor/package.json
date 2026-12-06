@@ -12,7 +12,7 @@
   },
   "engines": {
     "node": ">=22",
-    "agentage": "^0.25.7"
+    "agentage": "^0.26"
   },
   "agentage": {
     "id": "visitor",
@@ -69,11 +69,11 @@
     "verify": "npm run type-check && npm run lint && npm run format:check && npm run test:coverage && npm run build"
   },
   "dependencies": {
-    "@agentage/extension": "^0.25.7",
+    "@agentage/extension": "^0.26.0",
     "zod": "^4.2.0"
   },
   "devDependencies": {
-    "@agentage/cli": "^0.79.0",
+    "@agentage/cli": "^0.82.4",
     "@types/node": "26.6.11",
     "@typescript-eslint/eslint-plugin": "8.74.0",
     "@typescript-eslint/parser": "8.74.0",

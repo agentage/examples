@@ -55,7 +55,8 @@ host() {
 # One tools/call on the daemon's /mcp/<id>; an SSE answer is reduced to its data line.
 mcp() {
   local body
-  body=$(jq -cn --arg name "$1_$2" '{jsonrpc:"2.0",id:1,method:"tools/call",params:{name:$name,arguments:{}}}')
+  body=$(jq -cn --arg name "$1_$2" --argjson args "${3:-{\}}" \
+    '{jsonrpc:"2.0",id:1,method:"tools/call",params:{name:$name,arguments:$args}}')
   curl -sS -X POST -H 'content-type: application/json' \
     -H 'accept: application/json, text/event-stream' --data "$body" "$BASE/mcp/$1" |
     sed -n -e 's/^data: //' -e '/^{/p' | jq -c '.result.structuredContent // .'
@@ -181,6 +182,25 @@ cycle greeting 'del(.agentage.settings.greeting.share)'
 cycle journal '.agentage.databases.journal.share = "read"'
 cycle token '.agentage.secrets |= map(if type == "object" and .name == "api-token" then .name else . end)'
 cycle notes 'del(.agentage.databases.notes.share)'
+
+# m: a second user. The daemon reads auth.json every 2 s and restarts the children as that user
+# (the sub of the platform token, no network); the same handles then open another folder.
+sign_in() {
+  local payload
+  payload=$(printf '{"sub":"%s"}' "$1" | "$NODE" -e "process.stdout.write(require('fs').readFileSync(0).toString('base64url'))")
+  printf '{"issuer":"http://127.0.0.1:9","platformPats":{"http://127.0.0.1:9":{"token":"aga_h.%s.s"}}}' \
+    "$payload" >"$AGENTAGE_CONFIG_DIR/auth.json"
+  sleep 3
+  settle "$2"
+}
+step bob-signin sign_in user_bob bob
+step mcp-bob-recent mcp neighbor recent
+step mcp-bob-add mcp neighbor add '{"text":"hello from bob"}'
+step mcp-bob-report mcp visitor report
+rm -f "$AGENTAGE_CONFIG_DIR/auth.json"
+sleep 3
+settle local
+step mcp-local-recent mcp neighbor recent
 
 # The daemon log is whole once it stops; the judge reads it after.
 step daemon-stop-final "$CLI" daemon stop
