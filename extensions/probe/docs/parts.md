@@ -53,6 +53,7 @@ Source: [`src/api`](../src/api/index.ts).
 - `GET /api/probe/lite/entries` needs `probe:read` and returns the newest 100 rows.
 - `GET /api/probe/lite/whoami` needs `probe:read` and returns the number of rows of the caller.
 - The three `lite` routes use the `lite` database, one SQLite file for each user. No query names a user.
+- A failed call of `ctx.db()` on these routes answers `503 UNAVAILABLE` with `Retry-After` when the call did not run (`UNAVAILABLE`, `BUSY`), and `500 INTERNAL` with the message of the kit for every other failure (`TIMEOUT`, `BAD_SQL`, ...), with no `Retry-After`.
 - `openapi.json` describes these routes.
 
 ## mcp
@@ -75,7 +76,7 @@ Source: [`migrations/`](../migrations), [`seeds/`](../seeds).
 
 - The store is postgres.
 - The api image's `node dist/store/migrate.js` applies the migrations and seeds.
-- `migrations/sqlite/` is not the store's: the store entry never applies it. The host applies each file when it opens the database of a user (`lite`).
+- `migrations/sqlite/` is not the store's: the store entry never applies it. Locally the host applies each file when it opens the database of a user (`lite`). In the cloud the migrate job stores the files in the data service, and a user's file runs them when it opens next. That needs kit 0.26.2 in the lock of the release.
 
 ## cli
 
