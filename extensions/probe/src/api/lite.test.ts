@@ -72,7 +72,7 @@ describe('the lite database routes', () => {
     }
   });
 
-  it('answers a failure of ctx.db() with its kind: 503 when the service cannot answer, 500 with the cause otherwise', async () => {
+  it('answers a failure of ctx.db() with its kind: 503 when the call did not run, 500 with the cause otherwise', async () => {
     // A context whose database call fails as the kit reports it; the server copies the context it receives.
     const own = createTestContext();
     let failure: SharedError = new SharedError('UNAVAILABLE', 'the data service is not reachable');
@@ -85,21 +85,46 @@ describe('the lite database routes', () => {
         },
       },
     });
+    const answer = async (route: 'entries' | 'whoami', write = false) => {
+      const res = await server.fetch(
+        `/api/probe/lite/${route}`,
+        write
+          ? {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ label: 'x' }),
+            }
+          : undefined
+      );
+      return {
+        status: res.status,
+        retryAfter: res.headers.get('retry-after'),
+        body: await res.json(),
+      };
+    };
+    const refused = (status: number, retryAfter: string | null, code: string, message: string) => ({
+      status,
+      retryAfter,
+      body: { success: false, error: { code, message } },
+    });
     try {
-      const down = await server.fetch('/api/probe/lite/entries');
-      expect(down.status).toBe(503);
-      expect(down.headers.get('retry-after')).toBe('30');
-      expect(await down.json()).toMatchObject({
-        success: false,
-        error: { code: 'UNAVAILABLE', message: 'the data service is not reachable' },
-      });
+      // The call did not run: 503 with Retry-After, on a read and on the write.
+      expect(await answer('entries')).toMatchObject(
+        refused(503, '30', 'UNAVAILABLE', 'the data service is not reachable')
+      );
+      failure = new SharedError('BUSY', 'the database is locked');
+      expect(await answer('entries', true)).toMatchObject(
+        refused(503, '30', 'UNAVAILABLE', 'the database is locked')
+      );
+      // A timeout or a fault of the package: 500 with the cause, and no Retry-After.
+      failure = new SharedError('TIMEOUT', 'the data service did not answer in time');
+      expect(await answer('entries', true)).toMatchObject(
+        refused(500, null, 'INTERNAL', 'the data service did not answer in time')
+      );
       failure = new SharedError('BAD_SQL', 'no such table: entries');
-      const fault = await server.fetch('/api/probe/lite/whoami');
-      expect(fault.status).toBe(500);
-      expect(await fault.json()).toMatchObject({
-        success: false,
-        error: { code: 'INTERNAL', message: 'no such table: entries' },
-      });
+      expect(await answer('whoami')).toMatchObject(
+        refused(500, null, 'INTERNAL', 'no such table: entries')
+      );
     } finally {
       await server.close();
       await own.close();

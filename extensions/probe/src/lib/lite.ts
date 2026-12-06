@@ -12,14 +12,13 @@ export interface Entry {
 }
 
 // A failure of `ctx.db()` as the failure of the route. A route that lets the error go gets the generic 500 of the
-// kit, with no cause: a data service that cannot answer in time is a 503, and a fault of the package (a missing
-// table, bad SQL) is a 500 with the message of SQLite, which holds no value of a parameter.
+// kit, with no cause. A call that did not run (the data service cannot be reached, the database is locked) is a
+// 503. Every other failure is a 500 with the message of the kit, which holds no value of a parameter. A timeout is
+// one of them: its answer does not tell if a write landed, so it carries no `Retry-After`.
 export const dbFailure = (err: unknown): Failure | undefined =>
   err instanceof SharedError
     ? fail(
-        err.code === 'UNAVAILABLE' || err.code === 'TIMEOUT' || err.code === 'BUSY'
-          ? 'UNAVAILABLE'
-          : 'INTERNAL',
+        err.code === 'UNAVAILABLE' || err.code === 'BUSY' ? 'UNAVAILABLE' : 'INTERNAL',
         err.message
       )
     : undefined;
