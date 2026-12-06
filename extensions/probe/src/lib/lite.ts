@@ -1,4 +1,4 @@
-import { type Shared } from '@agentage/extension';
+import { type Shared, SharedError, fail, type Failure } from '@agentage/extension';
 import { z } from 'zod';
 
 const MAX_ROWS = 100;
@@ -10,6 +10,18 @@ export interface Entry {
   label: string;
   created_at: string;
 }
+
+// A failure of `ctx.db()` as the failure of the route. A route that lets the error go gets the generic 500 of the
+// kit, with no cause. A call that did not run (the data service cannot be reached, the database is locked) is a
+// 503. Every other failure is a 500 with the message of the kit, which holds no value of a parameter. A timeout is
+// one of them: its answer does not tell if a write landed, so it carries no `Retry-After`.
+export const dbFailure = (err: unknown): Failure | undefined =>
+  err instanceof SharedError
+    ? fail(
+        err.code === 'UNAVAILABLE' || err.code === 'BUSY' ? 'UNAVAILABLE' : 'INTERNAL',
+        err.message
+      )
+    : undefined;
 
 // `lite` is a per-user database: the host opens the file of the caller, so no query names a user.
 export const addEntry = async (ctx: Shared, label: string): Promise<number> => {

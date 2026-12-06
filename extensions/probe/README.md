@@ -33,7 +33,7 @@ Details of each part: [docs/parts.md](docs/parts.md).
 
 ## The `lite` database
 
-`lite` is a SQLite database with one file for each user, declared under `agentage.databases` with its schema in `migrations/sqlite/lite/`. The host applies the schema when it opens the file of a user; the store entry never applies it. The code reaches the database through `ctx.db('lite')` and names no user: the host opens the file of the caller. The api part serves `POST /api/probe/lite/entries`, `GET /api/probe/lite/entries` and `GET /api/probe/lite/whoami`.
+`lite` is a SQLite database with one file for each user, declared under `agentage.databases` with its schema in `migrations/sqlite/lite/`. Locally the host applies the schema when it opens the file of a user. In the cloud the migrate job stores the files in the data service, and a user's file runs them when it opens next. That needs kit 0.26.2: with an older kit in the lock no file reaches the data service, and each call is `BAD_SQL`. The store entry never applies them. The code reaches the database through `ctx.db('lite')` and names no user: the host opens the file of the caller. The api part serves `POST /api/probe/lite/entries`, `GET /api/probe/lite/entries` and `GET /api/probe/lite/whoami`. A failed call answers `503 UNAVAILABLE` with `Retry-After` when it did not run (the data service cannot be reached, the database is locked), and `500 INTERNAL` with the message of the kit for every other failure: a fault of the package (a missing table, bad SQL), or a timeout. A timeout carries no `Retry-After`: its answer does not tell if a write landed. A message of SQLite holds no value of a parameter.
 
 ## Checks
 
