@@ -76,7 +76,7 @@ Source: [`migrations/`](../migrations), [`seeds/`](../seeds).
 
 - The store is postgres.
 - The api image's `node dist/store/migrate.js` applies the migrations and seeds.
-- `migrations/sqlite/` is not the store's: the store entry never applies it. Locally the host applies each file when it opens the database of a user (`lite`). In the cloud the migrate job stores the files in the data service, and a user's file runs them when it opens next. That needs kit 0.26.2 in the lock of the release.
+- `migrations/sqlite/` is not the store's: the store entry never applies it. Locally the host applies each file when it opens the database of a user (`lite`). In the cloud the migrate job stores the files in the data service, and a user's file runs them when it opens next. That needs kit 0.27.0 in the lock of the release.
 
 ## cli
 
