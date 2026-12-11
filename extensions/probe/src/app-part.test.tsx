@@ -57,11 +57,13 @@ describe('the probe app part (S1.2.2 rows 2 to 6)', () => {
     expect(el.textContent).toContain('pong hi');
   });
 
-  it('Notify gives one notice, the side region shows its text, the Draft input has its label', async () => {
+  it('Notify gives one notice, Details opens the details tab, the Draft input has its label', async () => {
     const record = createTestRecord();
     const el = await mount(record);
     await act(async () => button('Notify').click());
+    await act(async () => button('Details').click());
     expect(record.notices).toEqual([{ text: 'Notified', kind: 'info' }]);
+    expect(record.tabs).toEqual([{ type: 'details', key: '', title: 'Details' }]);
     expect(document.body.textContent).toContain('probe details');
     expect(el.querySelector('label')?.textContent).toBe('Draft');
   });
@@ -99,14 +101,14 @@ describe('the probe app page: a11y and keyboard', () => {
     expect(result.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
 
-  it('one h1; the controls are native, named and in tab order: Draft, Ping, Notify', async () => {
+  it('one h1; the controls are native, named and in tab order: Draft, Ping, Notify, Details', async () => {
     const el = await mount(createTestRecord());
     expect(el.querySelectorAll('h1')).toHaveLength(1);
     const controls = [...el.querySelectorAll<HTMLElement>('input, button')];
-    expect(controls.map((c) => c.tabIndex)).toEqual([0, 0, 0]);
+    expect(controls.map((c) => c.tabIndex)).toEqual([0, 0, 0, 0]);
     const name = (c: HTMLElement) =>
       c.textContent || el.querySelector(`label[for="${c.id}"]`)?.textContent;
-    expect(controls.map(name)).toEqual(['Draft', 'Ping', 'Notify']);
+    expect(controls.map(name)).toEqual(['Draft', 'Ping', 'Notify', 'Details']);
     controls[1]?.focus();
     expect(document.activeElement).toBe(controls[1]);
   });
