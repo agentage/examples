@@ -23,7 +23,7 @@ before you change it.
 - A new extension folder: see `README.md` "How to work on it". It needs a `MIN_EXECUTED` floor and a row in agentage/e2e.
   Exception: a local-only folder (it declares `uses`) has neither and a line in `.github/release-hold`;
   `ci.yml` keeps it out of the `local` job. A folder that declares `databases` and no `uses` keeps
-  the docker gate (`probe`, `neighbor`), so it needs the floor and the row too.
+  the docker gate (`probe`, `neighbor`, `breaker`), so it needs the floor and the row too.
   From 20 executed tests up, the floor is 90 percent of a green run (agentage/e2e `docs/workflows.md`, "Floors").
   `optional-widget-tests: true` runs the Playwright and axe tests only where a folder has `test:e2e`;
   `optional-widget-tests.test.sh` fails for a folder that uses Playwright and has no such script.

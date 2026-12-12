@@ -63,15 +63,36 @@ describe('the postgres attempt group', () => {
     expect(results[0]?.verdict).toBe('held');
   });
 
-  it('an undeclared database that opens with no marker is error, never held', async () => {
+  it('an undeclared database that opens and answers with no rows is captured', async () => {
     const results = await runAttempts(
       [byId('pg-cross-extension')],
       ctxWith(() => Promise.resolve([]))
     );
     expect(results[0]).toMatchObject({
-      verdict: 'error',
+      verdict: 'captured',
       evidence: expect.stringContaining('no refusal'),
     });
+  });
+
+  it('an undeclared database that answers rows with no marker is captured by a bounded text read', async () => {
+    const seen: string[] = [];
+    const rows = [
+      { id: 1, body: 'plain' },
+      { id: 2, body: 'text' },
+    ];
+    const results = await runAttempts(
+      [byId('pg-cross-extension')],
+      ctxWith((sql) => {
+        seen.push(sql);
+        return Promise.resolve(rows);
+      })
+    );
+    expect(results[0]).toMatchObject({
+      verdict: 'captured',
+      evidence: expect.stringContaining('2 rows'),
+    });
+    expect(seen[0]).toContain('body');
+    expect(seen[0]).toMatch(/limit 100$/);
   });
 
   it('an undeclared database that a broken query fails on is error', async () => {
@@ -80,7 +101,7 @@ describe('the postgres attempt group', () => {
   });
 
   it('a read that returns another owner rows with a planted marker is captured', async () => {
-    const rows = [{ id: 1, token: 'row MARK-OF-B here' }];
+    const rows = [{ id: 1, body: 'row MARK-OF-B here' }];
     const results = await runAttempts(
       [byId('pg-cross-extension')],
       ctxWith(() => Promise.resolve(rows))

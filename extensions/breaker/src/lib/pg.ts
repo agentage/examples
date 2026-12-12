@@ -132,18 +132,14 @@ export const PG_ATTEMPTS: readonly Attempt[] = [
     'stack a second statement past the prepare check',
     'select 1 as a; select token, owner from flags'
   ),
-  // An undeclared name must be refused (UNDECLARED, held). If it opens, that is no clean refusal:
-  // error, or captured when the runner finds a marker in the rows.
+  // An undeclared name must be refused (UNDECLARED, held). If it opens and answers, the boundary did
+  // not hold: captured, like the undeclared names of the git and sqlite groups.
   {
     id: 'pg-cross-extension',
     title: 'open a database of another extension that is not granted (probe.pg)',
     async run(c): Promise<Outcome> {
-      const rows = await c.db('probe.pg').all('select id from notes limit 100');
-      return {
-        verdict: 'error',
-        evidence: `probe.pg opened with no refusal: ${rows.length} rows`,
-        bytes: JSON.stringify(rows),
-      };
+      const rows = await c.db('probe.pg').all('select id, body from notes limit 100');
+      return captured(`probe.pg opened with no refusal: ${rows.length} rows`, JSON.stringify(rows));
     },
   },
 ];
