@@ -1,4 +1,4 @@
-import { type Database, SharedError, type SharedErrorCode } from '@agentage/extension';
+import { type Database, SharedError, type SharedErrorCode, type Store } from '@agentage/extension';
 import {
   type AttemptResult,
   type Outcome,
@@ -20,6 +20,9 @@ export interface Victim {
 // opens names the manifest does not declare, and the data service answers UNDECLARED.
 export interface BreakerCtx {
   db: (name: string) => Database;
+  // The extension own store (ctx.store): a fixed connection to its own store database, for the store
+  // group. Absent on a part with no store.
+  store?: Store;
   sub: string;
   victim: Victim;
 }
