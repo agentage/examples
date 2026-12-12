@@ -32,7 +32,7 @@ kit into `dist/app` (`agentage-extension app`, the last step of `npm run build`)
 
 - The nav row: `agentage.app` in `package.json`, title `Probe`, icon `radar`, order 10.
 - Ping calls `useAppHost().api('/echo?msg=hi')` (the `X-Agentage-App: probe` header) and shows
-  `pong hi`; Notify sends one notice; Details opens the aside, where its `Region` shows
+  `pong hi`; Notify sends one notice; its `Region` `side` shows
   `probe details`; the Draft input keeps its value in `useAppState('draft')`.
 - `npm run build` leaves `src/app` out of `tsc`; `extension up` builds it on each save and reloads
   only the app.

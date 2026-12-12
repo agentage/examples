@@ -12,7 +12,7 @@
   },
   "engines": {
     "node": ">=22",
-    "agentage": "^0.26"
+    "agentage": "^0.28"
   },
   "agentage": {
     "id": "visitor",
@@ -69,7 +69,7 @@
     "verify": "npm run type-check && npm run lint && npm run format:check && npm run test:coverage && npm run build"
   },
   "dependencies": {
-    "@agentage/extension": "^0.26.0",
+    "@agentage/extension": "^0.28.0",
     "zod": "^4.2.0"
   },
   "devDependencies": {
