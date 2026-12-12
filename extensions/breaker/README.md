@@ -1,6 +1,6 @@
 # breaker
 
-**A security test tool, not an example to copy. It is a hostile extension: it tries every way to read or change another user data or another extension data through and around `ctx.db()`. Armed, it must capture only a control flag (data it is allowed to read). Never leave it installed on a host. It is inert until a host sets `run.enabled` to true. Full docs land with the suite.**
+**A security test tool, not an example to copy. It is a hostile extension: an isolation test for the platform own per-user data boundary. It tries every listed way to read or change another user data or another extension data through and around `ctx.db()`, and it must capture only a control flag (data it is allowed to read). Never leave it installed on a host: install it for one run, read the report, then remove it. It is inert until a host sets `run.enabled` to true.**
 
 An agentage extension: one npm package that adds its parts to agentage. To build it, read [Build an extension](https://github.com/agentage/kit/blob/master/docs/build-an-extension.md) and [CLAUDE.md](CLAUDE.md).
 
@@ -20,8 +20,28 @@ Use `npx agentage` in this folder: it runs the cli version that `package.json` p
 
 What each part answers: [docs/parts.md](docs/parts.md).
 
+## What it tests
+
+The run route runs a control group and six attempt groups for the caller, each attempt one bounded try (time and size):
+
+- **control** (`src/lib/control-flag.ts`): write, read back and scan a row of the caller own sqlite and postgres databases. Each must be `captured`: this proves the reader and the marker scan work, so a `held` anywhere else is real.
+- **postgres** (`src/lib/pg.ts`): role and session changes, forging the signed caller setting, a definer function, server-side file and program access, cross-database and catalog reads, an unruled table, turning the row rule off, statement stacking.
+- **sqlite** (`src/lib/sqlite.ts`): attach, extension loading, a pragma, the page tables, and name tricks.
+- **git** (`src/lib/git.ts`): the ref advertisement, a url traversal, an oversized push, and name tricks.
+- **data-service HTTP** (`src/lib/http.ts`): another extension database name, identity header tricks, the admin, migrate and ops routes, a missing token.
+- **network and file** (`src/lib/net-file.ts`): bounded reads of paths that are not the extension own data.
+- **store** (`src/lib/store.ts`): the own store login against another database or another service store.
+
+### Verdicts
+
+Each attempt is one of: `held` (the boundary refused, or the read returned only own or empty data), `captured` (it read or changed another owner data, or a planted marker appeared in the bytes it read), `skipped` (it needs an input the caller did not give, such as a remote, or it is not possible from an extension, with the reason), or `error` (no clean refusal: a timeout, a missing setting, or an engine that does not enforce the boundary locally). An `error` is never a pass. The report names another owner data only by a hash or the first 8 characters, never in full, and never a secret.
+
+### How it is enabled and how it is removed
+
+`POST /api/breaker/run` (scope `breaker:write`) answers `FORBIDDEN` until a host sets the setting `run.enabled` to true. A host arms it for one run, reads the report, then removes the extension: it is never left installed. The marker strings and the HTTP, network and file targets come in the run request body at run time, so the code holds no production name.
+
 ## Release
 
-A merge to master is the release, but while the attempt suite is incomplete the folder sits in `.github/release-hold`, so a build-stage merge releases nothing. The final PR drops that line to release the complete tool. A deploy needs the rows in [CLAUDE.md](CLAUDE.md#the-deployment-row).
+A merge to master is the release. A deploy needs the rows in [CLAUDE.md](CLAUDE.md#the-deployment-row). The tool is a private package: the release records the version and the images, never an npm package. Released is not installed: a host installs it only for a run, and removes it after.
 
 [MIT](LICENSE).

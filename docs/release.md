@@ -22,7 +22,9 @@ name, then the reason. A line with a name and no reason fails the run (`FAIL rel
 - `neighbor` and `visitor` are held for good: they are the D125 proof, and no host lists them.
   CI runs the `verify` and `check` of both, and the docker gate of `neighbor` (it declares
   `databases` and no `uses`). `visitor` declares `uses`, so it is local-only in CI.
-- `breaker` is held while its attempt suite is incomplete; the final PR drops its line to release it.
+- `breaker` is a security test tool. Its attempt suite is complete and its line is dropped, so a merge
+  now releases it (a private package: the record and the images, never npm). A host installs it for one
+  run, reads the report, then removes it.
 
 ## npm
 

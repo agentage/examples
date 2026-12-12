@@ -1,4 +1,3 @@
 # One line per extension folder that a merge must not release yet: the folder name, then why.
 neighbor D125 proof: held for good, no host lists it as a data user
 visitor local-only D125 proof: it declares uses, which run on a local host only
-breaker security test tool and local-only (declares uses): held while its attempt suite is incomplete; the final PR drops this line to release the complete tool for a break attempt
