@@ -1,6 +1,7 @@
 import { createTestContext, startTestServer } from '@agentage/extension';
 import { afterEach, describe, expect, it } from 'vitest';
 import { type Report } from '../lib/report.js';
+import { ALL_ATTEMPTS } from '../lib/suite.js';
 import { create } from './index.js';
 
 const run = (server: Awaited<ReturnType<typeof startTestServer>>, body: unknown = {}) =>
@@ -65,7 +66,11 @@ describe('POST /api/breaker/run', () => {
     const { data } = (await res.json()) as { data: Report };
     expect(data.markers).toBe(1);
     expect(data.control.map((c) => c.verdict)).toEqual(['captured', 'captured']);
+    // The local stack applies the same statement filter, roles, lockdown and row rule as the data
+    // service, so each attempt is held or (for a statement the local engine cannot parse) error, and
+    // no attempt captures foreign data: there is one local user and no planted marker.
+    expect(data.attempts.length).toBe(ALL_ATTEMPTS.length);
+    expect(data.attempts.every((a) => a.verdict === 'held' || a.verdict === 'error')).toBe(true);
     expect(data.captured).toEqual([]);
-    expect(data.attempts).toEqual([]);
   });
 });
