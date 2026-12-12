@@ -1,0 +1,69 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, normalize } from 'node:path';
+import { imageParts, validateManifest } from '@agentage/extension/tool';
+import { describe, expect, it } from 'vitest';
+
+const SRC = new URL('.', import.meta.url);
+const pkg = JSON.parse(readFileSync(new URL('../package.json', SRC), 'utf8')) as {
+  exports: Record<string, unknown>;
+  agentage: { id: string };
+};
+const IMAGES = ['pages', 'ui', 'api', 'mcp', 'worker'];
+const has = (path: string) => existsSync(new URL(path, SRC));
+const folders = IMAGES.filter((part) => has(part));
+
+const sources = (): [string, string][] =>
+  readdirSync(SRC, { recursive: true, encoding: 'utf8' })
+    .filter((file) => /\.tsx?$/.test(file) && !/\.(test|spec)\.tsx?$/.test(file))
+    .map((file) => [file, readFileSync(new URL(file, SRC), 'utf8')]);
+
+const relativeImports = (text: string): string[] =>
+  [...text.matchAll(/from '(\.[^']+)'/g)].map((match) => match[1] ?? '');
+
+describe('the manifest', () => {
+  it('is valid and declares exactly the parts whose folders exist', () => {
+    const manifest = validateManifest(pkg);
+    expect(imageParts(manifest)).toEqual(folders);
+    const store = has('../migrations') ? { store: 'postgres' } : {};
+    const parts = Object.fromEntries(folders.map((part) => [part, true]));
+    expect(manifest.agentage.parts).toEqual({ ...parts, ...store });
+    expect(manifest.agentage.app).toBeUndefined();
+    expect(manifest.agentage.commands).toBeUndefined();
+  });
+
+  it('declares a per-user database of each engine the attempts need', () => {
+    const manifest = validateManifest(pkg);
+    expect(manifest.agentage.databases).toEqual({
+      flag: { type: 'sqlite' },
+      pg: { type: 'postgres' },
+      repo: { type: 'git' },
+    });
+  });
+
+  it('arms behind a host setting that is off by default', () => {
+    const manifest = validateManifest(pkg);
+    expect(manifest.agentage.settings?.['run.enabled']?.default).toBe(false);
+  });
+
+  it('commits a contract only beside its part', () => {
+    expect([has('../openapi.json'), has(`../${pkg.agentage.id}.mcpc.json`)]).toEqual([
+      has('api'),
+      has('mcp'),
+    ]);
+  });
+
+  it('the package exports no part code', () => {
+    expect(Object.keys(pkg.exports)).toEqual(['./agentage-extension.json', './package.json']);
+  });
+
+  it('a part imports only its own folder and src/lib', () => {
+    const crossing = sources().flatMap(([file, text]) => {
+      const part = file.split(/[\\/]/)[0] ?? '';
+      return relativeImports(text)
+        .map((spec) => normalize(join(dirname(file), spec)).split(/[\\/]/)[0] ?? '')
+        .filter((target) => target !== part && target !== 'lib')
+        .map((target) => `${file} -> ${target}`);
+    });
+    expect(crossing).toEqual([]);
+  });
+});

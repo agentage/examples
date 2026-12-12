@@ -21,7 +21,7 @@ jobs:
       # The fewest gate tests each extension must run (on 2026-12-06: probe 104, fixture 62, neighbor 60;
       # from 20 up a floor is 90 percent of a green run); a new id needs a floor here.
       # An extension with databases and no uses keeps the docker gate (kit #339): probe and neighbor.
-      min-executed: '{"probe":"93","fixture":"55","neighbor":"54"}'
+      min-executed: '{"probe":"93","fixture":"55","neighbor":"54","breaker":"1"}'
       # Only probe and fixture have their own Playwright suite (test:e2e).
       optional-widget-tests: true
       # An extension with secrets needs a value for each before up --docker: neighbor (api-token, private-key).

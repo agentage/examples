@@ -1,0 +1,5 @@
+{
+  "extends": ["./tsconfig.json", "@agentage/extension/config/tsconfig.lint.json"],
+  "compilerOptions": { "rootDir": "." },
+  "include": ["src", "vitest.config.ts", "playwright.config.ts"]
+}

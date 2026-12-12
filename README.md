@@ -23,10 +23,13 @@ npx agentage extension check      # PASS probe <version> conforms (7 rules)
 | [`extensions/fixture`](extensions/fixture)   | `fixture`  | three parts (pages, api, app): the test extension of the release loop                       |
 | [`extensions/neighbor`](extensions/neighbor) | `neighbor` | shares a setting, a secret and SQLite databases (D125); never released                      |
 | [`extensions/visitor`](extensions/visitor)   | `visitor`  | local-only: reads what `neighbor` shares; `scripts/shared-proof.sh` proves both on a daemon |
+| [`extensions/breaker`](extensions/breaker)   | `breaker`  | a security test tool: tries to reach another user or extension data through `ctx.db()`; must capture only a control flag. Never leave it installed |
 
 Each folder is a whole npm package with its own `package.json` and lock file. There are no npm workspaces. Each folder README says how to run it.
 
 `visitor` is local-only: it declares `uses`, which only the local daemon serves. It is never released (`.github/release-hold`), and CI runs only its `verify` and `check`. `neighbor` declares databases and no `uses`: CI also runs its docker gate, and it is never released (`.github/release-hold`). It declares two secrets; CI gives each an `off` value (`.github/scripts/secret-env.sh`).
+
+`breaker` declares databases and a `uses`, so CI runs only its `verify` and `check` (no docker gate); it is released (not in `.github/release-hold`) so a host can install it for a break attempt. It is a security test tool and must never stay installed.
 
 ## How to work on it
 
