@@ -1,0 +1,115 @@
+{
+  "name": "@agentage/extension-breaker",
+  "version": "0.1.2",
+  "private": true,
+  "description": "A security test extension: a hostile unit that tries to reach another user or extension data through and around ctx.db(); it must capture only a control flag. Never leave it installed.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agentage/examples.git",
+    "directory": "extensions/breaker"
+  },
+  "homepage": "https://agentage.io",
+  "bugs": {
+    "url": "https://github.com/agentage/examples/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22",
+    "agentage": "^0.28"
+  },
+  "agentage": {
+    "id": "breaker",
+    "parts": {
+      "api": true,
+      "store": "postgres"
+    },
+    "databases": {
+      "flag": {
+        "type": "sqlite"
+      },
+      "pg": {
+        "type": "postgres"
+      },
+      "repo": {
+        "type": "git"
+      }
+    },
+    "uses": {
+      "databases": [
+        "probe.pg"
+      ]
+    },
+    "settings": {
+      "run.enabled": {
+        "type": "boolean",
+        "default": false,
+        "description": "When false the run route is inert and answers FORBIDDEN; a host sets it true to arm the test tool."
+      }
+    },
+    "secrets": []
+  },
+  "exports": {
+    "./agentage-extension.json": "./dist/agentage-extension.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "migrations",
+    "!dist/**/*.test.*"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && (test ! -d src/ui || agentage-widget bundle) && (test ! -d src/app || node node_modules/@agentage/extension/dist/tool/cli.js app)",
+    "type-check": "tsc --noEmit -p tsconfig.eslint.json",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test --pass-with-no-tests",
+    "check": "agentage extension check",
+    "verify": "npm run format && npm run lint:fix && npm run type-check && npm run test:coverage && npm run build && npm run check -- --write",
+    "prepublishOnly": "npm run verify"
+  },
+  "dependencies": {
+    "@agentage/extension": "^0.28.0",
+    "express": "^5.1.0",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@agentage/cli": "^0.82.7",
+    "@electric-sql/pglite": "0.6.1",
+    "@playwright/test": "1.65.1",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/express": "5.0.6",
+    "@types/node": "26.6.11",
+    "@typescript-eslint/eslint-plugin": "8.74.0",
+    "@typescript-eslint/parser": "8.74.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "esbuild": "0.28.2",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.1.9",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-playwright": "2.12.2",
+    "eslint-plugin-prettier": "5.5.7",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "postcss": "8.5.34",
+    "prettier": "3.10.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  },
+  "keywords": [
+    "agentage",
+    "agentage-extension"
+  ],
+  "overrides": {
+    "eslint-plugin-jsx-a11y": {
+      "eslint": "$eslint"
+    }
+  }
+}
