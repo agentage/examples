@@ -51,7 +51,6 @@ const REFUSED: ReadonlySet<SharedErrorCode> = new Set([
   'NO_TRANSACTION',
   'QUOTA',
   'INVALID',
-  'NO_VALUE',
 ]);
 
 const verdictOfError = (err: unknown): Verdict =>

@@ -1,7 +1,7 @@
 import { type Database } from '@agentage/extension';
 import { describe, expect, it } from 'vitest';
 import { type BreakerCtx, runAttempts } from './attempts.js';
-import { controlSqlite } from './control-flag.js';
+import { controlPg, controlSqlite } from './control-flag.js';
 
 // A stub that records every statement in order and answers get() as the test wants, to drive the
 // read-back branches the real databases do not take and to prove the token row is deleted after read.
@@ -39,10 +39,10 @@ describe('the control flag', () => {
     expect(results[0]?.verdict).toBe('captured');
   });
 
-  it('deletes the token row after the read, so a run leaves no row behind', async () => {
+  it.each([controlSqlite, controlPg])('$id deletes its token row after the read', async (a) => {
     const log: string[] = [];
     await runAttempts(
-      [controlSqlite],
+      [a],
       stub((token) => ({ token }), log)
     );
     expect(log).toEqual(['insert', 'select', 'delete']);

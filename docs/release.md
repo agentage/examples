@@ -22,6 +22,7 @@ name, then the reason. A line with a name and no reason fails the run (`FAIL rel
 - `neighbor` and `visitor` are held for good: they are the D125 proof, and no host lists them.
   CI runs the `verify` and `check` of both, and the docker gate of `neighbor` (it declares
   `databases` and no `uses`). `visitor` declares `uses`, so it is local-only in CI.
+- `breaker` is held while its attempt suite is incomplete; the final PR drops its line to release it.
 
 ## npm
 
