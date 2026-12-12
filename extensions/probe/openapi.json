@@ -514,6 +514,283 @@
           }
         }
       }
+    },
+    "/api/probe/pg/notes": {
+      "post": {
+        "operationId": "addNote",
+        "security": [{ "pat": ["probe:write"] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "body": { "type": "string", "minLength": 1, "maxLength": 500 } },
+                "required": ["body"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "the envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": ["id"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": false },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$" },
+                        "message": { "type": "string", "minLength": 1 },
+                        "agcid": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+                        "details": {
+                          "anyOf": [
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "field": { "type": "string" },
+                                  "message": { "type": "string" }
+                                },
+                                "required": ["field", "message"],
+                                "additionalProperties": false
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "propertyNames": { "type": "string" },
+                              "additionalProperties": {}
+                            }
+                          ]
+                        }
+                      },
+                      "required": ["code", "message", "agcid"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["success", "error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listNotes",
+        "security": [{ "pat": ["probe:read"] }],
+        "responses": {
+          "200": {
+            "description": "the envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {
+                      "maxItems": 100,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "body": { "type": "string" },
+                          "created_at": { "type": "string" }
+                        },
+                        "required": ["id", "body", "created_at"]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/probe/pg/notes/{id}": {
+      "delete": {
+        "operationId": "deleteNote",
+        "security": [{ "pat": ["probe:write"] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "exclusiveMinimum": 0, "maximum": 2147483647 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "the envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": true },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": ["id"]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "propertyNames": { "type": "string" },
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": ["success", "data"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": false },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$" },
+                        "message": { "type": "string", "minLength": 1 },
+                        "agcid": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+                        "details": {
+                          "anyOf": [
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "field": { "type": "string" },
+                                  "message": { "type": "string" }
+                                },
+                                "required": ["field", "message"],
+                                "additionalProperties": false
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "propertyNames": { "type": "string" },
+                              "additionalProperties": {}
+                            }
+                          ]
+                        }
+                      },
+                      "required": ["code", "message", "agcid"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["success", "error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "const": false },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$" },
+                        "message": { "type": "string", "minLength": 1 },
+                        "agcid": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+                        "details": {
+                          "anyOf": [
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "field": { "type": "string" },
+                                  "message": { "type": "string" }
+                                },
+                                "required": ["field", "message"],
+                                "additionalProperties": false
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "propertyNames": { "type": "string" },
+                              "additionalProperties": {}
+                            }
+                          ]
+                        }
+                      },
+                      "required": ["code", "message", "agcid"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["success", "error"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

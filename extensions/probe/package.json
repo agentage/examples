@@ -53,6 +53,9 @@
     "databases": {
       "lite": {
         "type": "sqlite"
+      },
+      "pg": {
+        "type": "postgres"
       }
     },
     "settings": {

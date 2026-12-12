@@ -54,6 +54,10 @@ Source: [`src/api`](../src/api/index.ts).
 - `GET /api/probe/lite/whoami` needs `probe:read` and returns the number of rows of the caller.
 - The three `lite` routes use the `lite` database, one SQLite file for each user. No query names a user.
 - A failed call of `ctx.db()` on these routes answers `503 UNAVAILABLE` with `Retry-After` when the call did not run (`UNAVAILABLE`, `BUSY`), and `500 INTERNAL` with the message of the kit for every other failure (`TIMEOUT`, `BAD_SQL`, ...), with no `Retry-After`.
+- `POST /api/probe/pg/notes` needs `probe:write` and takes `{ "body": "text" }` with 1 to 500 characters. It answers 201 with the `id` of the new row.
+- `GET /api/probe/pg/notes` needs `probe:read` and returns the newest 100 rows of the caller.
+- `DELETE /api/probe/pg/notes/:id` needs `probe:write`. It answers 404 when the caller has no such row.
+- The three `pg` routes use the `pg` database, a postgres database for each user (table `notes`). No query names a user. On a host whose data service does not list `pg` they answer `503 UNAVAILABLE` with `Retry-After`; the other routes and `/health` stay up.
 - `openapi.json` describes these routes.
 
 ## mcp

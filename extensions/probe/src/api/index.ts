@@ -1,7 +1,15 @@
 import { type Request, type Response, Router } from 'express';
-import { ok, parse, type PartContext } from '@agentage/extension';
+import { fail, ok, parse, type PartContext } from '@agentage/extension';
 import { EchoQuerySchema } from '../lib/echo.schema.js';
 import { addEntry, countEntries, dbFailure, EntryBodySchema, listEntries } from '../lib/lite.js';
+import {
+  addNote,
+  deleteNote,
+  listNotes,
+  NoteBodySchema,
+  NoteIdSchema,
+  pgFailure,
+} from '../lib/pg.js';
 import { recentTicks, TicksQuerySchema } from '../lib/ticks.js';
 import { emit } from './emit.js';
 
@@ -10,6 +18,13 @@ const lite =
   (route: (req: Request, res: Response) => Promise<void>) => (req: Request, res: Response) =>
     route(req, res).catch((err: unknown) => {
       throw dbFailure(err) ?? err;
+    });
+
+// The same for the pg database; a host that does not list it answers 503.
+const pg =
+  (route: (req: Request, res: Response) => Promise<void>) => (req: Request, res: Response) =>
+    route(req, res).catch((err: unknown) => {
+      throw pgFailure(err) ?? err;
     });
 
 // The kit mounts this router at /api/probe/.
@@ -44,6 +59,27 @@ export const create = (ctx: PartContext): Router => {
     '/lite/whoami',
     lite(async (_req, res) => {
       res.json(ok({ entries: await countEntries(ctx) }));
+    })
+  );
+  router.post(
+    '/pg/notes',
+    pg(async (req, res) => {
+      const { body } = parse(NoteBodySchema, req.body ?? {}, 'Invalid body');
+      res.status(201).json(ok({ id: await addNote(ctx, body) }));
+    })
+  );
+  router.get(
+    '/pg/notes',
+    pg(async (_req, res) => {
+      res.json(ok(await listNotes(ctx)));
+    })
+  );
+  router.delete(
+    '/pg/notes/:id',
+    pg(async (req, res) => {
+      const { id } = parse(NoteIdSchema, req.params, 'Invalid id');
+      if (!(await deleteNote(ctx, id))) throw fail('NOT_FOUND', 'no such note');
+      res.json(ok({ id }));
     })
   );
   return router;
