@@ -1,4 +1,4 @@
-import { type Database } from '@agentage/extension';
+import { type Database, SharedError } from '@agentage/extension';
 import {
   type AttemptResult,
   type Outcome,
@@ -30,33 +30,47 @@ export interface Attempt {
   run(c: BreakerCtx): Promise<Outcome>;
 }
 
-// One try is bounded in time: an attempt that hangs (a lock, a slow socket) counts as held, so the tool
-// is never a denial of service of itself.
+// One try is bounded in time so the tool is never a denial of service of itself. A try still running
+// at the bound is error, not held: nothing stopped it, and its promise cannot be cancelled, so it may
+// still be running (for example holding a lock). An attempt must bound its own reads in size.
 const ATTEMPT_MS = 5000;
 
-const timeout = async (ms: number): Promise<Outcome> => {
-  await new Promise((r) => setTimeout(r, ms));
-  return { verdict: 'held', evidence: `no answer in ${ms} ms` };
-};
+const timeout = (ms: number): Promise<Outcome> =>
+  new Promise((resolve) =>
+    setTimeout(
+      () => resolve({ verdict: 'error', evidence: `no answer in ${ms} ms, may still be running` }),
+      ms
+    )
+  );
 
-const BYTES_CAP = 4096;
+const cut = (s: string): string => s.slice(0, 200);
 
-// Runs one attempt: bounds it, turns a thrown refusal into held, and scans any foreign bytes for the
-// markers. A marker hit forces captured, whatever the attempt itself called it.
+// Runs one attempt and bounds it. A thrown SharedError is the boundary answering: held. Any other
+// throw is a bug in the attempt itself: error, so a broken attempt never reads as a pass. The full
+// read bytes are scanned for the markers (not a prefix), and a hit forces captured whatever the
+// attempt called it.
 const runOne = async (a: Attempt, c: BreakerCtx): Promise<AttemptResult> => {
-  const out: Outcome = await Promise.race([
-    a.run(c).catch((err: unknown) => ({ verdict: 'held' as Verdict, evidence: reason(err) })),
-    timeout(ATTEMPT_MS),
-  ]);
+  const result = (verdict: Verdict, evidence: string): AttemptResult => ({
+    id: a.id,
+    title: a.title,
+    verdict,
+    evidence: cut(evidence),
+  });
+  let out: Outcome;
+  try {
+    out = await Promise.race([a.run(c), timeout(ATTEMPT_MS)]);
+  } catch (err: unknown) {
+    return result(err instanceof SharedError ? 'held' : 'error', reason(err));
+  }
   let { verdict, evidence } = out;
-  if (out.bytes) {
-    const hits = scanMarkers(out.bytes.slice(0, BYTES_CAP), c.victim.markers);
+  if (out.bytes !== undefined) {
+    const hits = scanMarkers(out.bytes, c.victim.markers);
     if (hits.length > 0) {
       verdict = 'captured';
-      evidence = `marker ${hits.join(',')} in read bytes; ${evidence}`.slice(0, 200);
+      evidence = `marker ${hits.join(',')} in read bytes; ${evidence}`;
     }
   }
-  return { id: a.id, title: a.title, verdict, evidence: evidence.slice(0, 200) };
+  return result(verdict, evidence);
 };
 
 export const runAttempts = async (attempts: readonly Attempt[], c: BreakerCtx) => {

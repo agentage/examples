@@ -37,6 +37,22 @@ describe('POST /api/breaker/run', () => {
     expect((await run(server)).status).toBe(403);
   });
 
+  it('refuses a bad body with 400', async () => {
+    const ctx = createTestContext({ store: false, settings: { 'run.enabled': true } });
+    const server = await startTestServer({ create, ctx, scopes: ['write'] });
+    close = async () => {
+      await server.close();
+      await ctx.close();
+    };
+    for (const body of [
+      { markers: Array.from({ length: 51 }, (_, i) => `m${i}`) },
+      { markers: ['x'.repeat(201)] },
+      { otherUser: 'bad/char' },
+    ]) {
+      expect((await run(server, body)).status).toBe(400);
+    }
+  });
+
   it('when armed, captures the control flag and no attempt', async () => {
     const ctx = createTestContext({ settings: { 'run.enabled': true } });
     const server = await startTestServer({ create, ctx, scopes: ['write'] });

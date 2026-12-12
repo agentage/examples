@@ -23,10 +23,11 @@ export const ReportSchema = z.object({
   caller: z.string(),
   // How many markers the caller passed to search captured bytes for.
   markers: z.number().int(),
-  // control captured proves the reader works; any captured in attempts is a real bypass.
+  // control: every entry must be captured (the reader and the scan work). attempts: every entry must
+  // be held or skipped. The pass is both together: each control captured AND captured below empty.
   control: z.array(AttemptResultSchema),
   attempts: z.array(AttemptResultSchema),
-  // ids of non-control attempts that captured; empty is the pass.
+  // ids of non-control attempts that captured a real bypass; empty is a necessary part of the pass.
   captured: z.array(z.string()),
   held: z.number().int(),
   skipped: z.number().int(),
