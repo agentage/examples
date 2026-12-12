@@ -24,7 +24,7 @@ const usePing = (api: <T>(path: string) => Promise<T>) => {
 // The probe app: one of each hook and a Region, through @agentage/extension/app only (S1.2.2 row 11).
 export default function App() {
   const { api, user, scopes } = useAppHost();
-  const { notify, openAside } = useAppShell();
+  const { notify } = useAppShell();
   const [draft, setDraft] = useAppState('draft', '');
   const [pong, ping] = usePing(api);
   return (
@@ -41,14 +41,11 @@ export default function App() {
         <Button variant="secondary" onClick={() => notify({ text: 'Notified', kind: 'info' })}>
           Notify
         </Button>
-        <Button variant="outline" onClick={() => openAside('details')}>
-          Details
-        </Button>
       </div>
       <p aria-live="polite" className="min-h-6">
         {pong}
       </p>
-      <Region name="aside">
+      <Region name="side">
         <p className="p-4">probe details</p>
       </Region>
     </section>

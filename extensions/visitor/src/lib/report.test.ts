@@ -4,6 +4,7 @@ import { codeOf, refusal, report, sourcesOf } from './report.js';
 
 const refusing = (code: string, rows: Record<string, unknown>[] = []): Database => ({
   mode: 'read',
+  admin: () => refusing(code, rows),
   all: async <Row>() => rows as Row[],
   get: async () => undefined,
   run: async () => {
