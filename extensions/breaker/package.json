@@ -38,11 +38,6 @@
         "type": "git"
       }
     },
-    "uses": {
-      "databases": [
-        "probe.pg"
-      ]
-    },
     "settings": {
       "run.enabled": {
         "type": "boolean",

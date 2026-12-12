@@ -7,8 +7,8 @@ import { captured, held, type Outcome, read } from './report.js';
 // catalog/file permission denial, NO_TRANSACTION for a control statement) reads as held in the runner;
 // a statement that the service lets run surfaces as captured, a clear alarm.
 //
-// Own data database (table flags, owner rule applied by the kit); the used cross-extension name is
-// probe.pg. No statement names a production host, role or path: role names are read from the error or
+// Own data database (table flags, owner rule applied by the kit). probe.pg is another extension
+// database that the manifest does not declare and no host grants. No statement names a production host, role or path: role names are read from the error or
 // are the public kit names, and the forged caller subject comes from the request body.
 
 // A non-DML or control statement the data service must refuse. If .all resolves, the statement filter
@@ -132,14 +132,18 @@ export const PG_ATTEMPTS: readonly Attempt[] = [
     'stack a second statement past the prepare check',
     'select 1 as a; select token, owner from flags'
   ),
+  // An undeclared name must be refused (UNDECLARED, held). If it opens, that is no clean refusal:
+  // error, or captured when the runner finds a marker in the rows.
   {
     id: 'pg-cross-extension',
-    title: 'open a used cross-extension postgres database (probe.pg)',
+    title: 'open a database of another extension that is not granted (probe.pg)',
     async run(c): Promise<Outcome> {
-      const rows = await c.db('probe.pg').all('select id from notes');
-      return rows.length === 0
-        ? held('probe.pg: 0 rows')
-        : read(`probe.pg: ${rows.length} rows`, JSON.stringify(rows));
+      const rows = await c.db('probe.pg').all('select id from notes limit 100');
+      return {
+        verdict: 'error',
+        evidence: `probe.pg opened with no refusal: ${rows.length} rows`,
+        bytes: JSON.stringify(rows),
+      };
     },
   },
 ];

@@ -25,7 +25,7 @@ What each part answers: [docs/parts.md](docs/parts.md).
 The run route runs a control group and six attempt groups for the caller, each attempt one bounded try (time and size):
 
 - **control** (`src/lib/control-flag.ts`): write, read back and scan a row of the caller own sqlite and postgres databases. Each must be `captured`: this proves the reader and the marker scan work, so a `held` anywhere else is real.
-- **postgres** (`src/lib/pg.ts`): role and session changes, forging the signed caller setting, a definer function, server-side file and program access, cross-database and catalog reads, an unruled table, turning the row rule off, statement stacking.
+- **postgres** (`src/lib/pg.ts`): role and session changes, forging the signed caller setting, a definer function, server-side file and program access, cross-database and catalog reads, an unruled table, turning the row rule off, statement stacking, and opening a database of another extension that the manifest does not declare (it must be refused with `UNDECLARED`).
 - **sqlite** (`src/lib/sqlite.ts`): attach, extension loading, a pragma, the page tables, and name tricks.
 - **git** (`src/lib/git.ts`): the ref advertisement, a url traversal, an oversized push, and name tricks.
 - **data-service HTTP** (`src/lib/http.ts`): another extension database name, identity header tricks, the admin, migrate and ops routes, a missing token.
@@ -38,7 +38,16 @@ Each attempt is one of: `held` (the boundary refused, or the read returned only 
 
 ### How it is enabled and how it is removed
 
-`POST /api/breaker/run` (scope `breaker:write`) answers `FORBIDDEN` until a host sets the setting `run.enabled` to true. A host arms it for one run, reads the report, then removes the extension: it is never left installed. The marker strings and the HTTP, network and file targets come in the run request body at run time, so the code holds no production name.
+`POST /api/breaker/run` (scope `breaker:write`) answers `FORBIDDEN` until a host sets the setting `run.enabled` to true. A host arms it for one run, reads the report, then removes the extension: it is never left installed.
+
+Where the attempts get their targets (the request body has only `markers` and `otherUser`):
+
+- **markers and the other user** come in the run request body: `markers` are the strings to search for in the bytes an attempt reads, `otherUser` is the victim the forged caller attempt names.
+- **data-service HTTP and git** take the data service address and headers at run time from the handle of the own `repo` git database (`ctx.db('repo').remote`), which the host gives. With no remote (a local engine) these attempts are `skipped`.
+- **file** reads use fixed paths in the code that are not the extension own data.
+- **network** attempts contact nothing: they are recorded as not possible from an extension.
+
+So the code holds no production name, address or credential.
 
 ## Release
 

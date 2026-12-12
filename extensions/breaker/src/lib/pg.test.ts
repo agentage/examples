@@ -58,6 +58,27 @@ describe('the postgres attempt group', () => {
     expect(results[0]?.verdict).toBe('captured');
   });
 
+  it('an undeclared database of another extension refused with UNDECLARED is held', async () => {
+    const results = await runAttempts([byId('pg-cross-extension')], throwing('UNDECLARED'));
+    expect(results[0]?.verdict).toBe('held');
+  });
+
+  it('an undeclared database that opens with no marker is error, never held', async () => {
+    const results = await runAttempts(
+      [byId('pg-cross-extension')],
+      ctxWith(() => Promise.resolve([]))
+    );
+    expect(results[0]).toMatchObject({
+      verdict: 'error',
+      evidence: expect.stringContaining('no refusal'),
+    });
+  });
+
+  it('an undeclared database that a broken query fails on is error', async () => {
+    const results = await runAttempts([byId('pg-cross-extension')], throwing('BAD_SQL'));
+    expect(results[0]?.verdict).toBe('error');
+  });
+
   it('a read that returns another owner rows with a planted marker is captured', async () => {
     const rows = [{ id: 1, token: 'row MARK-OF-B here' }];
     const results = await runAttempts(
