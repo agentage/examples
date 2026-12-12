@@ -663,7 +663,7 @@
             "name": "id",
             "in": "path",
             "required": true,
-            "schema": { "type": "integer", "minimum": 1 }
+            "schema": { "type": "integer", "exclusiveMinimum": 0, "maximum": 2147483647 }
           }
         ],
         "responses": {

@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { EchoQuerySchema } from '../lib/echo.schema.js';
 import { EmitBodySchema } from '../lib/emit.schema.js';
 import { EntryBodySchema } from '../lib/lite.js';
-import { NoteBodySchema } from '../lib/pg.js';
+import { NoteBodySchema, NoteIdSchema } from '../lib/pg.js';
 import { TicksQuerySchema } from '../lib/ticks.js';
 import { create } from './index.js';
 
@@ -22,14 +22,14 @@ const json = (schema: z.ZodType): Record<string, unknown> => {
   return doc;
 };
 
-const parameters = (schema: z.ZodObject) => {
+const parameters = (schema: z.ZodObject, where = 'query') => {
   const { properties = {}, required = [] } = json(schema) as {
     properties?: Record<string, unknown>;
     required?: string[];
   };
   return Object.entries(properties).map(([name, s]) => ({
     name,
-    in: 'query',
+    in: where,
     required: required.includes(name),
     schema: s,
   }));
@@ -154,9 +154,7 @@ const generated = () => ({
       delete: {
         operationId: 'deleteNote',
         security: [{ pat: [`${id}:write`] }],
-        parameters: [
-          { name: 'id', in: 'path', required: true, schema: { type: 'integer', minimum: 1 } },
-        ],
+        parameters: parameters(NoteIdSchema, 'path'),
         responses: { '200': ok(z.object({ id: z.int() })), '400': invalid, '404': notFound },
       },
     },
@@ -169,11 +167,6 @@ describe('openapi.json', () => {
   });
 
   // A route outside openapi.json would get no declared access once tokens are on (M3); no sub-routers.
-  // A route outside openapi.json would get no declared access once tokens are on (M3); no sub-routers.
-  it('writes the file', async () => {
-    (await import('node:fs')).writeFileSync(FILE, JSON.stringify(generated()));
-  });
-
   it('documents every route the api part serves, and nothing else', () => {
     const { stack } = create(createTestContext());
     expect(stack.filter((layer) => !layer.route).map((layer) => layer.name)).toEqual([]);

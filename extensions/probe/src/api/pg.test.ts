@@ -62,6 +62,9 @@ describe('the pg database routes', () => {
       expect((await post(sa, body)).status).toBe(400);
     }
     expect((await sa.fetch('/api/probe/pg/notes/abc', { method: 'DELETE' })).status).toBe(400);
+    expect((await sa.fetch('/api/probe/pg/notes/3000000000', { method: 'DELETE' })).status).toBe(
+      400
+    );
     expect((await sa.fetch('/api/probe/pg/notes/0', { method: 'DELETE' })).status).toBe(400);
   });
 

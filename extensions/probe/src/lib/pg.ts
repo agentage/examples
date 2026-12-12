@@ -5,7 +5,9 @@ import { dbFailure } from './lite.js';
 const MAX_ROWS = 100;
 
 export const NoteBodySchema = z.strictObject({ body: z.string().min(1).max(500) });
-export const NoteIdSchema = z.strictObject({ id: z.coerce.number().int().positive() });
+export const NoteIdSchema = z.strictObject({
+  id: z.coerce.number().int().positive().max(2147483647),
+});
 
 export interface Note {
   id: number;
@@ -23,7 +25,8 @@ export const pgFailure = (err: unknown): Failure | undefined =>
 export const addNote = async (ctx: Shared, body: string): Promise<number> => {
   const sql = 'INSERT INTO notes (body) VALUES ($1) RETURNING id';
   const row = await ctx.db('pg').get<{ id: number }>(sql, [body]);
-  return row?.id ?? 0;
+  if (!row) throw fail('INTERNAL', 'the insert returned no row');
+  return row.id;
 };
 
 export const listNotes = (ctx: Shared): Promise<Note[]> =>
