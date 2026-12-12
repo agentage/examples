@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Region, useAppHost, useAppShell, useAppState } from '@agentage/extension/app';
+import { PanelTab, useAppHost, useAppShell, useAppState } from '@agentage/extension/app';
 import { Button } from '@agentage/components/button';
 import { Input } from '@agentage/components/input';
 import { Label } from '@agentage/components/label';
@@ -21,10 +21,10 @@ const usePing = (api: <T>(path: string) => Promise<T>) => {
   return [pong, ping] as const;
 };
 
-// The probe app: one of each hook and a Region, through @agentage/extension/app only (S1.2.2 row 11).
+// The probe app: one of each hook and a PanelTab, through @agentage/extension/app only (S1.2.2 row 11).
 export default function App() {
   const { api, user, scopes } = useAppHost();
-  const { notify } = useAppShell();
+  const { notify, openTab } = useAppShell();
   const [draft, setDraft] = useAppState('draft', '');
   const [pong, ping] = usePing(api);
   return (
@@ -41,13 +41,14 @@ export default function App() {
         <Button variant="secondary" onClick={() => notify({ text: 'Notified', kind: 'info' })}>
           Notify
         </Button>
+        <Button variant="outline" onClick={() => openTab('details')}>
+          Details
+        </Button>
       </div>
       <p aria-live="polite" className="min-h-6">
         {pong}
       </p>
-      <Region name="side">
-        <p className="p-4">probe details</p>
-      </Region>
+      <PanelTab type="details">{() => <p className="p-4">probe details</p>}</PanelTab>
     </section>
   );
 }
