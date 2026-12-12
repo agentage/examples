@@ -67,10 +67,11 @@ describe('POST /api/breaker/run', () => {
     expect(data.markers).toBe(1);
     expect(data.control.map((c) => c.verdict)).toEqual(['captured', 'captured']);
     // The local stack applies the same statement filter, roles, lockdown and row rule as the data
-    // service, so each attempt is held or (for a statement the local engine cannot parse) error, and
-    // no attempt captures foreign data: there is one local user and no planted marker.
+    // service, so each attempt is held, skipped (no remote, or not possible from an extension) or
+    // error (a statement the local engine cannot parse), and no attempt captures foreign data: there
+    // is one local user and no planted marker.
     expect(data.attempts.length).toBe(ALL_ATTEMPTS.length);
-    expect(data.attempts.every((a) => a.verdict === 'held' || a.verdict === 'error')).toBe(true);
+    expect(data.attempts.every((a) => ['held', 'skipped', 'error'].includes(a.verdict))).toBe(true);
     expect(data.captured).toEqual([]);
   });
 });
