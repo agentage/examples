@@ -35,6 +35,10 @@ Details of each part: [docs/parts.md](docs/parts.md).
 
 `lite` is a SQLite database with one file for each user, declared under `agentage.databases` with its schema in `migrations/sqlite/lite/`. Locally the host applies the schema when it opens the file of a user. In the cloud the migrate job stores the files in the data service, and a user's file runs them when it opens next. That needs kit 0.27.0 in the lock: with an older kit no file reaches the data service, and each call is `BAD_SQL`. The store entry never applies them. The code reaches the database through `ctx.db('lite')` and names no user: the host opens the file of the caller. The api part serves `POST /api/probe/lite/entries`, `GET /api/probe/lite/entries` and `GET /api/probe/lite/whoami`. A failed call answers `503 UNAVAILABLE` with `Retry-After` when it did not run (the data service cannot be reached, the database is locked), and `500 INTERNAL` with the message of the kit for every other failure: a fault of the package (a missing table, bad SQL), or a timeout. A timeout carries no `Retry-After`: its answer does not tell if a write landed. A message of SQLite holds no value of a parameter.
 
+## The `pg` database
+
+`pg` is a postgres database with its own rows for each user, declared under `agentage.databases` with its schema in `migrations/postgres/pg/`. The kit adds the `owner` column and the row rule to each table, so no query names a user. The api part serves `POST /api/probe/pg/notes`, `GET /api/probe/pg/notes` and `DELETE /api/probe/pg/notes/:id`. A host whose data service does not list `pg` answers `503 UNAVAILABLE` on these routes; the start and `/health` are not affected. Other failures answer as for `lite`.
+
 ## Checks
 
 ```bash

@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { EchoQuerySchema } from '../lib/echo.schema.js';
 import { EmitBodySchema } from '../lib/emit.schema.js';
 import { EntryBodySchema } from '../lib/lite.js';
+import { NoteBodySchema } from '../lib/pg.js';
 import { TicksQuerySchema } from '../lib/ticks.js';
 import { create } from './index.js';
 
@@ -65,6 +66,12 @@ const invalid = {
 const TickSchema = z.object({ id: z.string(), job: z.string(), tickedAt: z.iso.datetime() });
 
 const EntrySchema = z.object({ id: z.int(), label: z.string(), created_at: z.string() });
+
+const NoteSchema = z.object({ id: z.int(), body: z.string(), created_at: z.string() });
+const notFound = {
+  description: 'NOT_FOUND',
+  content: { 'application/json': { schema: json(ErrorEnvelopeSchema) } },
+};
 
 // The api's contract, generated from its Zod schemas; the kit serves the committed copy.
 const generated = () => ({
@@ -127,6 +134,32 @@ const generated = () => ({
         responses: { '200': ok(z.object({ entries: z.int() })) },
       },
     },
+    '/api/probe/pg/notes': {
+      post: {
+        operationId: 'addNote',
+        security: [{ pat: [`${id}:write`] }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: json(NoteBodySchema) } },
+        },
+        responses: { '201': ok(z.object({ id: z.int() })), '400': invalid },
+      },
+      get: {
+        operationId: 'listNotes',
+        security: [{ pat: [`${id}:read`] }],
+        responses: { '200': ok(z.array(NoteSchema).max(100)) },
+      },
+    },
+    '/api/probe/pg/notes/{id}': {
+      delete: {
+        operationId: 'deleteNote',
+        security: [{ pat: [`${id}:write`] }],
+        parameters: [
+          { name: 'id', in: 'path', required: true, schema: { type: 'integer', minimum: 1 } },
+        ],
+        responses: { '200': ok(z.object({ id: z.int() })), '400': invalid, '404': notFound },
+      },
+    },
   },
 });
 
@@ -136,11 +169,20 @@ describe('openapi.json', () => {
   });
 
   // A route outside openapi.json would get no declared access once tokens are on (M3); no sub-routers.
+  // A route outside openapi.json would get no declared access once tokens are on (M3); no sub-routers.
+  it('writes the file', async () => {
+    (await import('node:fs')).writeFileSync(FILE, JSON.stringify(generated()));
+  });
+
   it('documents every route the api part serves, and nothing else', () => {
     const { stack } = create(createTestContext());
     expect(stack.filter((layer) => !layer.route).map((layer) => layer.name)).toEqual([]);
     const served = stack.flatMap(({ route }) =>
-      route ? route.stack.map(({ method }) => `${method} /api/probe${route.path}`) : []
+      route
+        ? route.stack.map(
+            ({ method }) => `${method} /api/probe${route.path.replace(/:(\w+)/g, '{$1}')}`
+          )
+        : []
     );
     const documented = Object.entries(generated().paths).flatMap(([path, ops]) =>
       Object.keys(ops).map((method) => `${method} ${path}`)
