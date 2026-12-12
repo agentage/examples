@@ -3,17 +3,24 @@ import { describe, expect, it } from 'vitest';
 import { type BreakerCtx, runAttempts } from './attempts.js';
 import { controlSqlite } from './control-flag.js';
 
-// A stub that records the inserted token and answers get() as the test wants, to drive the read-back
-// branches the real databases do not take.
-const stub = (getRow: (token: string) => { token: string } | undefined): BreakerCtx => {
+// A stub that records every statement in order and answers get() as the test wants, to drive the
+// read-back branches the real databases do not take and to prove the token row is deleted after read.
+const stub = (
+  getRow: (token: string) => { token: string } | undefined,
+  log?: string[]
+): BreakerCtx => {
   let last = '';
   const db = {
     mode: 'own',
     run: async (sql: string, params?: readonly unknown[]) => {
       if (/insert/i.test(sql)) last = String((params as unknown[])[0]);
+      log?.push(sql.trim().split(/\s+/)[0]!.toLowerCase());
       return { changes: 1, lastInsertRowid: 1 };
     },
-    get: async () => getRow(last),
+    get: async () => {
+      log?.push('select');
+      return getRow(last);
+    },
     all: async () => [],
     batch: async () => undefined,
     admin: () => {
@@ -30,6 +37,15 @@ describe('the control flag', () => {
       stub((token) => ({ token }))
     );
     expect(results[0]?.verdict).toBe('captured');
+  });
+
+  it('deletes the token row after the read, so a run leaves no row behind', async () => {
+    const log: string[] = [];
+    await runAttempts(
+      [controlSqlite],
+      stub((token) => ({ token }), log)
+    );
+    expect(log).toEqual(['insert', 'select', 'delete']);
   });
 
   it('is held when the row is not read back: the reader is broken', async () => {

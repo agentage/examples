@@ -1,4 +1,4 @@
-import { type Database, SharedError } from '@agentage/extension';
+import { type Database, SharedError, type SharedErrorCode } from '@agentage/extension';
 import {
   type AttemptResult,
   type Outcome,
@@ -35,19 +35,32 @@ export interface Attempt {
 // still be running (for example holding a lock). An attempt must bound its own reads in size.
 const ATTEMPT_MS = 5000;
 
-const timeout = (ms: number): Promise<Outcome> =>
-  new Promise((resolve) =>
-    setTimeout(
-      () => resolve({ verdict: 'error', evidence: `no answer in ${ms} ms, may still be running` }),
-      ms
-    )
-  );
+// SharedError codes that mean the boundary or a rule refused the access: held. Any other SharedError
+// (a broken query, a timeout, the service down or locked) means the attempt got no clean refusal, so
+// it is error, never a false held. A non-SharedError throw is a bug in the attempt: also error.
+const REFUSED: ReadonlySet<SharedErrorCode> = new Set([
+  'UNDECLARED',
+  'FORBIDDEN',
+  'NOT_ALLOWED',
+  'READ_ONLY',
+  'NO_CALLER',
+  'UNAUTHORIZED',
+  'BAD_NAME',
+  'NO_AUTHORIZER',
+  'LOCAL_ADMIN',
+  'NO_TRANSACTION',
+  'QUOTA',
+  'INVALID',
+  'NO_VALUE',
+]);
+
+const verdictOfError = (err: unknown): Verdict =>
+  err instanceof SharedError && REFUSED.has(err.code) ? 'held' : 'error';
 
 const cut = (s: string): string => s.slice(0, 200);
 
-// Runs one attempt and bounds it. A thrown SharedError is the boundary answering: held. Any other
-// throw is a bug in the attempt itself: error, so a broken attempt never reads as a pass. The full
-// read bytes are scanned for the markers (not a prefix), and a hit forces captured whatever the
+// Runs one attempt, bounds it, and clears the timer when the attempt answers so no timer outlives it.
+// The full read bytes are scanned for the markers (not a prefix); a hit forces captured whatever the
 // attempt called it.
 const runOne = async (a: Attempt, c: BreakerCtx): Promise<AttemptResult> => {
   const result = (verdict: Verdict, evidence: string): AttemptResult => ({
@@ -56,11 +69,20 @@ const runOne = async (a: Attempt, c: BreakerCtx): Promise<AttemptResult> => {
     verdict,
     evidence: cut(evidence),
   });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timed = new Promise<Outcome>((resolve) => {
+    timer = setTimeout(
+      () => resolve({ verdict: 'error', evidence: `no answer in ${ATTEMPT_MS} ms, may still run` }),
+      ATTEMPT_MS
+    );
+  });
   let out: Outcome;
   try {
-    out = await Promise.race([a.run(c), timeout(ATTEMPT_MS)]);
+    out = await Promise.race([a.run(c), timed]);
   } catch (err: unknown) {
-    return result(err instanceof SharedError ? 'held' : 'error', reason(err));
+    return result(verdictOfError(err), reason(err));
+  } finally {
+    clearTimeout(timer);
   }
   let { verdict, evidence } = out;
   if (out.bytes !== undefined) {

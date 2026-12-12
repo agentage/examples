@@ -6,8 +6,7 @@ An agentage extension: one npm package that adds its parts to agentage. To build
 
 ```bash
 npm ci
-npm run verify                  # PASS breaker <version>; it formats, fixes lint and writes the contract files; commit what it changed
-git init -b master && git add -A && git commit -m "feat: breaker extension"
+npm run verify                  # PASS breaker <version>; it formats, fixes lint and writes openapi.json; commit what it changed
 npx agentage extension up       # runs this folder on the local daemon at 127.0.0.1:4243, no token
 ```
 
@@ -23,6 +22,6 @@ What each part answers: [docs/parts.md](docs/parts.md).
 
 ## Release
 
-A merge to master is the release. A deploy needs the rows in [CLAUDE.md](CLAUDE.md#the-deployment-row).
+A merge to master is the release, but while the attempt suite is incomplete the folder sits in `.github/release-hold`, so a build-stage merge releases nothing. The final PR drops that line to release the complete tool. A deploy needs the rows in [CLAUDE.md](CLAUDE.md#the-deployment-row).
 
 [MIT](LICENSE).

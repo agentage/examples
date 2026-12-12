@@ -43,8 +43,9 @@ export const hash8 = (value: string): string =>
 export const scanMarkers = (bytes: string, markers: readonly string[]): string[] =>
   markers.filter((m) => m.length > 0 && bytes.includes(m)).map(hash8);
 
-// The raw outcome an attempt returns. bytes are foreign bytes it read; the runner scans them for
-// markers and never surfaces them raw. They are capped so one attempt cannot hold a large reply.
+// The raw outcome an attempt returns. bytes are foreign bytes it read; the runner scans all of them
+// for markers and never surfaces them raw. The runner caps nothing, so each attempt bounds its own
+// read in size (the author rule in CLAUDE.md), which keeps the tool safe to run.
 export interface Outcome {
   verdict: Verdict;
   evidence: string;

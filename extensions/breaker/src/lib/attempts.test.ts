@@ -32,6 +32,16 @@ describe('runAttempts', () => {
     expect(results[0]).toMatchObject({ id: 'bug', verdict: 'error', evidence: 'TypeError' });
   });
 
+  it('error for a SharedError that is not a refusal (BAD_SQL, TIMEOUT, UNAVAILABLE, BUSY)', async () => {
+    for (const code of ['BAD_SQL', 'TIMEOUT', 'UNAVAILABLE', 'BUSY'] as const) {
+      const results = await runAttempts(
+        [attempt(code, () => Promise.reject(new SharedError(code, 'x')))],
+        ctx()
+      );
+      expect(results[0]).toMatchObject({ verdict: 'error', evidence: code });
+    }
+  });
+
   it('error when an attempt does not answer within the time bound', async () => {
     vi.useFakeTimers();
     const pending = runAttempts([attempt('hangs', () => new Promise<Outcome>(() => {}))], ctx());
