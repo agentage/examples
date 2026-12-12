@@ -38,7 +38,7 @@ The types and the tests read the neighbor manifest and migrations from `../neigh
 scripts/shared-proof.sh <agentage cli binary> <node binary>   # KEEP=1 keeps the temp folder
 ```
 
-It needs a cli of the 0.82.4 line or later (its daemon keeps each database under `data/<user>/` and switches users from `auth.json`) and a Node with SQLite `setAuthorizer` (24.10 or later).
+It needs a cli of the 0.82.7 line or later (its daemon keeps each database under `data/<user>/` and switches users from `auth.json`) and a Node with SQLite `setAuthorizer` (24.10 or later).
 In a temp `AGENTAGE_CONFIG_DIR` on a free port (or `AGENTAGE_DAEMON_PORT`) it installs copies of
 both folders and runs each step once; it prints PASS or FAIL per criterion and exits 1 on any
 FAIL. A step that did not run is a FAIL, and a FAIL line masks the token and the key. It
