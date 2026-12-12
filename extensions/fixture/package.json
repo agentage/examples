@@ -68,7 +68,7 @@
     "zod": "^4.2.0"
   },
   "devDependencies": {
-    "@agentage/cli": "^0.82.4",
+    "@agentage/cli": "^0.82.7",
     "@agentage/components": "0.27.0",
     "@electric-sql/pglite": "0.6.1",
     "@playwright/test": "1.65.1",
