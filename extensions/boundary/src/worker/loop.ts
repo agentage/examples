@@ -1,13 +1,17 @@
 import { type PartContext } from '@agentage/extension';
 import { closeJob, jobsIn, markRunning, type CheckId, type Job, type Result } from '../lib/jobs.js';
 import { checkKept, checkNoStore, type recordBoot } from './checks-host.js';
+import { checkFull, checkMemory, checkPids } from './checks-limits.js';
 import { checkActorToken, checkRunAs } from './checks-user.js';
 
 export type Boot = Awaited<ReturnType<typeof recordBoot>>;
 const run = (ctx: PartContext, boot: Boot, job: Job): Promise<Result> => {
-  // The limit checks f, h, i and the egress checks a to e come in the next changes.
+  // The egress checks a to e come in the next change.
   const checks: Partial<Record<CheckId, () => Promise<Result>>> = {
+    f: () => checkFull(ctx),
     g: () => checkKept(ctx, boot),
+    h: () => checkPids(),
+    i: () => checkMemory(),
     j: () => checkRunAs(ctx, job.sub, `j-${job.id}`),
     k: checkActorToken,
     l: checkNoStore,
