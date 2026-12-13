@@ -21,5 +21,4 @@ A check that must fail is `held` when it failed and `captured` when it got throu
 | l     | No store secret in the env or in `/run/secrets` (names only)                                                                                                                   | `held`, `NO_STORE_SECRET`                                                                                   | `captured STORE_SECRET`; `error NO_PROC_ENVIRON` off Linux                                                                         |
 
 - A job still `running` at a start ended with the process: `i` is then `held KILLED_RESTARTED`, any other `error RESTARTED`.
-- Until the egress change lands, a to e answer `skipped`, `NOT_BUILT`.
 - Off a cloud host (a test, `up`) the limits are not there, so f, h and i are `captured` with `NO_LIMIT`.
