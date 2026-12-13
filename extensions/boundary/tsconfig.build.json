@@ -1,0 +1,5 @@
+{
+  "extends": ["./tsconfig.json", "@agentage/extension/config/tsconfig.build.json"],
+  "files": [],
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/ui", "src/app"]
+}

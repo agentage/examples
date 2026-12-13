@@ -24,12 +24,15 @@ npx agentage extension check      # PASS probe <version> conforms (7 rules)
 | [`extensions/neighbor`](extensions/neighbor) | `neighbor` | shares a setting, a secret and SQLite databases (D125); never released                      |
 | [`extensions/visitor`](extensions/visitor)   | `visitor`  | local-only: reads what `neighbor` shares; `scripts/shared-proof.sh` proves both on a daemon |
 | [`extensions/breaker`](extensions/breaker)   | `breaker`  | a security test tool: tries to reach another user or extension data through `ctx.db()`; must capture only a control flag. Never leave it installed |
+| [`extensions/boundary`](extensions/boundary) | `boundary` | a test tool of the own worker boundary: egress, work folder, limits and `runAs` checks on request; test host only |
 
 Each folder is a whole npm package with its own `package.json` and lock file. There are no npm workspaces. Each folder README says how to run it.
 
 `visitor` is local-only: it declares `uses`, which only the local daemon serves. It is never released (`.github/release-hold`), and CI runs only its `verify` and `check`. `neighbor` declares databases and no `uses`: CI also runs its docker gate, and it is never released (`.github/release-hold`). It declares two secrets; CI gives each an `off` value (`.github/scripts/secret-env.sh`).
 
 `breaker` declares databases and no `uses`: CI also runs its docker gate, and it is released (no line in `.github/release-hold`). It is off by default on a host. It is a security test tool and must never stay installed.
+
+`boundary` declares databases and no `uses`: CI runs its docker gate, and it is released. Its own worker checks run live on the test host only.
 
 ## How to work on it
 
