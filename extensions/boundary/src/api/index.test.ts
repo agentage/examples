@@ -48,4 +48,19 @@ describe('api boundary', () => {
     expect(res.status).toBe(400);
     await a.close();
   });
+
+  it('GET /notes counts only the marked notes of the caller', async () => {
+    const a = await serve('usr-a');
+    await ctx.db('notes').run('INSERT INTO notes (body) VALUES (?), (?)', ['runas j-1', 'plain']);
+    expect(await (await a.fetch('/api/boundary/notes')).json()).toEqual(ok({ n: 1 }));
+    await ctx.db('notes').run('DELETE FROM notes');
+    await a.close();
+  });
+
+  it('GET /notes counts the runAs notes of the caller; GET /part names the parts', async () => {
+    const a = await serve('usr-a');
+    expect(await (await a.fetch('/api/boundary/notes')).json()).toEqual(ok({ n: 0 }));
+    expect(await (await a.fetch('/api/boundary/part')).json()).toEqual(ok({ parts: 'all' }));
+    await a.close();
+  });
 });
