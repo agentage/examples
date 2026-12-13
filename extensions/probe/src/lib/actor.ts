@@ -2,10 +2,12 @@ import { type PartContext, SharedError, type Store } from '@agentage/extension';
 import { z } from 'zod';
 import { listNotes } from './pg.js';
 
+const RUN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+
 // The actor proof: a signed-in user asks, the worker answers in `ctx.runAs` for that user (grant, write, read).
 export const AskBodySchema = z.strictObject({
   op: z.enum(['grant', 'write', 'read']),
-  run: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/),
+  run: z.string().regex(RUN),
 });
 export const AskIdSchema = z.strictObject({
   id: z.coerce.number().int().positive().max(2147483647),
@@ -58,10 +60,12 @@ export const closeAsk = (store: Store, id: number, outcome: Outcome) =>
     JSON.stringify(outcome),
   ]);
 
-const refusal = (err: unknown): Outcome => ({
-  ok: false,
-  code: err instanceof SharedError ? err.code : 'INTERNAL',
-});
+// A kit error keeps its code; any other is INTERNAL in the result and logged whole.
+const refusal = (ctx: PartContext, err: unknown): Outcome => {
+  if (err instanceof SharedError) return { ok: false, code: err.code };
+  ctx.log.error(err instanceof Error ? err : new Error(String(err)));
+  return { ok: false, code: 'INTERNAL' };
+};
 
 // One ask: the grant check, or one write or read of the user's `pg` database inside runAs.
 export const answer = async (ctx: PartContext, ask: Ask): Promise<Outcome> => {
@@ -76,13 +80,15 @@ export const answer = async (ctx: PartContext, ask: Ask): Promise<Outcome> => {
           written: (await ctx.db('pg').run(sql, [`${MARK}${ask.run}`])).changes,
         } as const;
       const notes = await listNotes(ctx);
-      const runs = notes.flatMap((n) =>
-        n.body.startsWith(MARK) ? [n.body.slice(MARK.length)] : []
-      );
+      // Only a value of the run id rule: a note a user wrote with the mark never lands in the store.
+      const runs = notes.flatMap((n) => {
+        const run = n.body.startsWith(MARK) ? n.body.slice(MARK.length) : '';
+        return RUN.test(run) ? [run] : [];
+      });
       return { ok: true, count: notes.length, runs } as const;
     });
   } catch (err) {
-    return refusal(err);
+    return refusal(ctx, err);
   }
 };
 

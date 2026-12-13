@@ -75,7 +75,7 @@ Source: [`src/worker`](../src/worker/index.ts).
 - The job `tick` runs every minute. Each run writes one row in `ticks`.
 - The job `actor` runs every minute and polls the store for 50 s (each 2 s). It answers each open ask of
   `actor_asks` for the user who asked: `grant` is `ctx.grantFor(sub)`; `write` inserts the note
-  `actor <run>` and `read` lists the notes of the user's `pg` database, each inside `ctx.runAs(sub, { run })`.
+  `actor <run>` and `read` lists the newest 100 notes of the user's `pg` database, each inside `ctx.runAs(sub, { run })`.
   The result holds counts, the run ids of the `actor ` notes and the code of a refusal
   (`CONSENT_NEEDED`, `FORBIDDEN`, `UNAVAILABLE`, ...), never another note body.
 - The manifest grant is `system: { scopes: [probe:read, probe:write], parts: [worker] }`. A host gives
