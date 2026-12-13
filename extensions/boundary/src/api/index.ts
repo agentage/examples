@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { type ApiContext, fail } from '@agentage/extension';
-import { addJob, CHECKS, JOB_ID, jobOf, ResultSchema } from '../lib/jobs.js';
+import { environ } from '../lib/environ.js';
+import { addJob, CHECKS, JOB_ID, jobOf, MARK, ResultSchema } from '../lib/jobs.js';
 
 const JobSchema = z.object({
   id: z.string(),
@@ -47,5 +48,34 @@ export function create(ctx: ApiContext) {
       if (!job) throw fail('NOT_FOUND', 'no such job');
       return { ...job, result: job.result ?? null };
     }
+  );
+
+  // The notes the worker wrote in runAs for the caller (check j): the count only.
+  route(
+    'get',
+    '/notes',
+    {
+      summary: 'Count the runAs notes of the caller',
+      scope: 'read',
+      output: z.object({ n: z.number() }),
+    },
+    async () => {
+      const row = await ctx
+        .db('notes')
+        .get('SELECT count(*) AS n FROM notes WHERE body LIKE ?', [`${MARK}%`]);
+      return { n: Number(row?.['n'] ?? 0) };
+    }
+  );
+
+  // The parts of the process that answered (AGENTAGE_PARTS): the edge never reaches the worker (check l).
+  route(
+    'get',
+    '/part',
+    {
+      summary: 'Name the parts of this process',
+      scope: 'public',
+      output: z.object({ parts: z.string() }),
+    },
+    async () => ({ parts: (await environ()).get('AGENTAGE_PARTS') ?? 'all' })
   );
 }

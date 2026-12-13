@@ -5,6 +5,8 @@ import { z } from 'zod';
 // a to l: the checks of the worker boundary (README "The checks"); i ends in a kill, so ask it alone.
 export const CHECKS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'] as const;
 export type CheckId = (typeof CHECKS)[number];
+// The body start of a note the worker writes in runAs (check j).
+export const MARK = 'runas ';
 export const STATUSES = ['held', 'captured', 'ok', 'error', 'skipped'] as const;
 export type Status = (typeof STATUSES)[number];
 

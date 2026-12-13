@@ -1,6 +1,13 @@
-# The checks
+# What each part does
 
-`POST /api/boundary/jobs` with `{ "check": "<a to l>" }` queues one job; the worker runs it within
-about 2 s; `GET /api/boundary/jobs/{id}` reads `{ state, result: { status, code, n?, detail? } }`.
+Each part is in its smallest form, with no example. [README](../README.md#what-it-serves) lists
+the folders.
 
-The checks a to l and their expected results come with the worker loop (the next change).
+## api
+
+- `GET /api/boundary/ping` (public): 200 `{"success":true,"data":{"msg":"pong"}}`.
+- Add your routes in `src/api/index.ts`, with their tests in `src/api/index.test.ts`.
+
+## worker
+
+- The job `tick`, daily at 04:17 UTC: it logs `tick`.

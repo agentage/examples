@@ -1,12 +1,79 @@
-import { createTestContext } from '@agentage/extension';
-import { describe, expect, it } from 'vitest';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createTestContext, type TestContext } from '@agentage/extension';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { addJob, jobOf } from '../lib/jobs.js';
+import { recordBoot } from './checks-host.js';
 import { create } from './index.js';
+import { runOpenJobs } from './loop.js';
 
-describe('worker tick', () => {
-  it('runs hourly and logs a line', async () => {
-    const ctx = createTestContext({ store: false });
+let dir: string;
+let ctx: TestContext;
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'boundary-'));
+  ctx = createTestContext({
+    store: false,
+    extension: { part: 'worker' },
+    workDir: join(dir, 'work'),
+  });
+  await mkdir(join(dir, 'work'));
+});
+afterEach(async () => {
+  await ctx.close();
+  await rm(dir, { recursive: true, force: true });
+});
+
+const ask = async (check: Parameters<typeof addJob>[2], sub = 'usr-a') => {
+  const id = await addJob(ctx, sub, check);
+  return () => jobOf(ctx, id);
+};
+
+describe('worker jobs', () => {
+  it('schedules one jobs loop each minute', () => {
     create(ctx);
-    expect(ctx.jobs).toEqual([{ name: 'tick', cron: '17 * * * *', options: { timeout: '30s' } }]);
-    expect(await ctx.runJob('tick')).toMatchObject({ status: 'ok', log: 'info tick\n' });
+    expect(ctx.jobs).toEqual([{ name: 'jobs', cron: '* * * * *', options: { timeout: '5m' } }]);
+  });
+
+  it('runs open jobs once and keeps codes only', async () => {
+    const boot = await recordBoot(ctx);
+    const [k, l, g] = [await ask('k'), await ask('l'), await ask('g')];
+    expect(await runOpenJobs(ctx, boot)).toBe(3);
+    expect((await k())?.result).toEqual({ status: 'skipped', code: 'TOKEN_NOT_REACHABLE' });
+    expect((await l())?.result).toMatchObject({ status: 'held', code: 'NO_STORE_SECRET' });
+    expect((await g())?.result).toEqual({ status: 'error', code: 'NO_RESTART_YET', n: 1 });
+    expect(await runOpenJobs(ctx, boot)).toBe(0);
+  });
+
+  it('g: the marker of the first start is kept over the next start', async () => {
+    await recordBoot(ctx);
+    const boot = await recordBoot(ctx);
+    const g = await ask('g');
+    await runOpenJobs(ctx, boot);
+    expect((await g())?.result).toEqual({ status: 'ok', code: 'KEPT_RESTART', n: 2 });
+  });
+
+  it('j: runAs writes and reads the notes of the asking user (the test grants all)', async () => {
+    const boot = await recordBoot(ctx);
+    const j = await ask('j');
+    await runOpenJobs(ctx, boot);
+    expect((await j())?.result).toEqual({ status: 'ok', code: 'WRITE_READ', n: 1 });
+  });
+
+  it('a done job keeps no user id, and an unknown id reads nothing', async () => {
+    const boot = await recordBoot(ctx);
+    const id = await addJob(ctx, 'usr-a', 'k');
+    await runOpenJobs(ctx, boot);
+    expect(await ctx.db('jobs').get('SELECT sub FROM jobs WHERE id = ?', [id])).toEqual({
+      sub: null,
+    });
+    expect(await jobOf(ctx, '0'.repeat(32))).toBeUndefined();
+  });
+
+  it('a check not built yet is skipped', async () => {
+    const boot = await recordBoot(ctx);
+    const e = await ask('e');
+    await runOpenJobs(ctx, boot);
+    expect((await e())?.result).toEqual({ status: 'skipped', code: 'NOT_BUILT' });
   });
 });

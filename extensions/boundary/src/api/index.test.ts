@@ -48,4 +48,11 @@ describe('api boundary', () => {
     expect(res.status).toBe(400);
     await a.close();
   });
+
+  it('GET /notes counts the runAs notes of the caller; GET /part names the parts', async () => {
+    const a = await serve('usr-a');
+    expect(await (await a.fetch('/api/boundary/notes')).json()).toEqual(ok({ n: 0 }));
+    expect(await (await a.fetch('/api/boundary/part')).json()).toEqual(ok({ parts: 'all' }));
+    await a.close();
+  });
 });
