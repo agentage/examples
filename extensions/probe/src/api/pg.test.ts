@@ -8,8 +8,10 @@ const b = createTestContext();
 let sa: Awaited<ReturnType<typeof startTestServer>>;
 let sb: typeof sa;
 
+// PGlite boots on the first call of each user: here, not inside a test's 5 s (slower on kit 0.30 in CI).
 beforeAll(async () => {
   [sa, sb] = [await startTestServer({ create, ctx: a }), await startTestServer({ create, ctx: b })];
+  await Promise.all([a.db('pg').all('SELECT 1'), b.db('pg').all('SELECT 1')]);
 }, 30_000);
 afterAll(async () => {
   await Promise.all([sa.close(), sb.close(), a.close(), b.close()]);
