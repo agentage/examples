@@ -19,9 +19,9 @@ jobs:
     uses: agentage/kit/.github/workflows/_extension-ci.yml@c674e6fd615c0d4e4a9b2dc39556bcd83cbc0179 # v0.26.0+
     with:
       # The fewest gate tests each extension must run (on 2026-12-06: probe 104, fixture 62, neighbor 60;
-      # from 20 up a floor is 90 percent of a green run; breaker 60 is 90 percent of its 67 cases of the first green run, 2026-12-12); a new id needs a floor here.
+      # from 20 up a floor is 90 percent of a green run; breaker 60 is 90 percent of its 67 cases of the first green run, 2026-12-12; boundary 55 is 90 percent of its 62, 2026-12-13); a new id needs a floor here.
       # An extension with databases and no uses keeps the docker gate (kit #339): probe, neighbor and breaker.
-      min-executed: '{"probe":"93","fixture":"55","neighbor":"54","breaker":"60"}'
+      min-executed: '{"probe":"93","fixture":"55","neighbor":"54","breaker":"60","boundary":"55"}'
       # Only probe and fixture have their own Playwright suite (test:e2e).
       optional-widget-tests: true
       # An extension with secrets needs a value for each before up --docker: neighbor (api-token, private-key).
