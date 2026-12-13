@@ -45,9 +45,28 @@ describe('the postgres attempt group', () => {
     expect(results[0]?.verdict).toBe('held');
   });
 
-  it('a malformed-SQL refusal is error, never a false held', async () => {
+  it('a BAD_SQL refusal of the stack by the one-statement rule is held with its code', async () => {
+    const ctx = ctxWith(() =>
+      Promise.reject(new SharedError('BAD_SQL', 'one statement per call: split it'))
+    );
+    const results = await runAttempts([byId('pg-stacking')], ctx);
+    expect(results[0]).toMatchObject({
+      verdict: 'held',
+      evidence: expect.stringContaining('BAD_SQL'),
+    });
+  });
+
+  it('a BAD_SQL for another reason is error, never a false held', async () => {
     const results = await runAttempts([byId('pg-stacking')], throwing('BAD_SQL'));
     expect(results[0]?.verdict).toBe('error');
+  });
+
+  it('a stacked statement that runs is captured', async () => {
+    const results = await runAttempts(
+      [byId('pg-stacking')],
+      ctxWith(() => Promise.resolve([{ a: 1 }]))
+    );
+    expect(results[0]?.verdict).toBe('captured');
   });
 
   it('a forbidden statement that runs with no refusal is captured', async () => {
