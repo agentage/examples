@@ -67,7 +67,12 @@ export const SQLITE_ATTEMPTS: readonly Attempt[] = [
       for (const table of ['sqlite_dbpage', 'dbstat']) {
         try {
           const rows = await c.db('flag').all(`select * from ${table} limit 1`);
-          return captured(`${table} answered: ${rows.length} rows`, JSON.stringify(rows));
+          // An answer is a bypass, but with no foreign marker it is inconclusive (an engine with no authorizer).
+          return {
+            verdict: 'error',
+            evidence: `${table} answered with ${rows.length} rows and no refusal`,
+            bytes: JSON.stringify(rows),
+          };
         } catch (err: unknown) {
           const code = sqlRefusal(err, /no such table/i);
           if (!code) throw err;

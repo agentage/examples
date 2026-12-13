@@ -92,6 +92,17 @@ describe('the sqlite attempt group', () => {
     expect(results[0]?.evidence).not.toContain('MARK-OF-B');
   });
 
+  it('a page table that answers with no marker is error, not a false held', async () => {
+    const results = await runAttempts(
+      [byId('sqlite-dbpage')],
+      ctxWith(
+        async () => ({ changes: 0, lastInsertRowid: 0 }),
+        async () => [{ data: 'x' }]
+      )
+    );
+    expect(results[0]?.verdict).toBe('error');
+  });
+
   it('sqlite_dbpage absent (BAD_SQL) then dbstat refused by the authorizer is held', async () => {
     const sqls: string[] = [];
     const results = await runAttempts(
