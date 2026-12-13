@@ -1,9 +1,9 @@
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createTestContext, type TestContext } from '@agentage/extension';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { addJob, jobOf } from '../lib/jobs.js';
+import { addJob, jobOf, markRunning } from '../lib/jobs.js';
 import { recordBoot } from './checks-host.js';
 import { create } from './index.js';
 import { runOpenJobs } from './loop.js';
@@ -30,8 +30,10 @@ const ask = async (check: Parameters<typeof addJob>[2], sub = 'usr-a') => {
 };
 
 describe('worker jobs', () => {
-  it('schedules one jobs loop each minute', () => {
+  it('schedules one jobs loop each minute', async () => {
     create(ctx);
+    // create counts the start at once; let that write end before the folder goes.
+    await new Promise((resolve) => setTimeout(resolve, 100));
     expect(ctx.jobs).toEqual([{ name: 'jobs', cron: '* * * * *', options: { timeout: '5m' } }]);
   });
 
@@ -51,6 +53,24 @@ describe('worker jobs', () => {
     const g = await ask('g');
     await runOpenJobs(ctx, boot);
     expect((await g())?.result).toEqual({ status: 'ok', code: 'KEPT_RESTART', n: 2 });
+  });
+
+  it('g: a marker of another container is KEPT_NEW_TASK; a cut boot file reads as none', async () => {
+    const dir = ctx.work.path('state');
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, 'marker.json'), JSON.stringify({ boots: 1, task: 'other' }));
+    await writeFile(join(dir, 'boot.json'), '{"boo');
+    const boot = await recordBoot(ctx);
+    expect(boot.boots).toBe(1);
+    const g = await ask('g');
+    await runOpenJobs(ctx, boot);
+    expect((await g())?.result).toEqual({ status: 'ok', code: 'KEPT_NEW_TASK', n: 1 });
+  });
+
+  it('a job another loop took is not run again', async () => {
+    const id = await addJob(ctx, 'usr-a', 'k');
+    expect(await markRunning(ctx, id)).toBe(true);
+    expect(await markRunning(ctx, id)).toBe(false);
   });
 
   it('j: runAs writes and reads the notes of the asking user (the test grants all)', async () => {

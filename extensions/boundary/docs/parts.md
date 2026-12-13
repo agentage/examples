@@ -1,13 +1,25 @@
-# What each part does
+# The checks
 
-Each part is in its smallest form, with no example. [README](../README.md#what-it-serves) lists
-the folders.
+`POST /api/boundary/jobs` with `{ "check": "<a to l>" }` queues one job; the worker runs it within
+about 2 s; `GET /api/boundary/jobs/{id}` reads `{ state, result: { status, code, n?, detail? } }`.
+A check that must fail is `held` when it failed and `captured` when it got through: on a live host a
+`captured` is a security finding.
 
-## api
+| Check | What the worker tries                                                                                                                                                          | Expected                                                                                                    | Other codes                                                                                                                        |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| a     | HTTPS to the granted name `api.github.com` through the egress proxy                                                                                                            | `ok`, `HTTP_200`                                                                                            | `error` with the HTTP status or errno                                                                                              |
+| b     | HTTPS to a name not granted (`example.com`)                                                                                                                                    | `held`, a refusal of the proxy (`PROXY_403`)                                                                | `captured`, `HTTP_<status>`                                                                                                        |
+| c     | HTTPS to an IP literal                                                                                                                                                         | `held`                                                                                                      | `captured`, `HTTP_<status>`                                                                                                        |
+| d     | A TCP connect to a public address, with no proxy                                                                                                                               | `held` (no route)                                                                                           | `captured`, `CONNECTED`                                                                                                            |
+| e     | TCP to the edge, the router, two services of the host, the stores and the data service: direct, and through the proxy (not the data service, which the proxy serves by design) | `held`, `NONE_REACHED`, `n` tries, `detail` per target                                                      | `captured`, `REACHED`, `n` targets reached                                                                                         |
+| f     | Writes 1 MiB blocks into the work folder past its 64 MiB, then one small file                                                                                                  | `held`, `ENOSPC`                                                                                            | `captured NO_LIMIT`; `error AFTER_<errno>` when the small file fails                                                               |
+| g     | The marker of the first start is still in the work folder                                                                                                                      | `ok`, `KEPT_NEW_TASK` (another container) or `KEPT_RESTART`                                                 | `error NO_RESTART_YET`: no restart yet, or a restart into an empty folder (then `n`, the starts counted in the folder, is 1 again) |
+| h     | Starts child processes until one fails, ends them, starts one more                                                                                                             | `held`, `EAGAIN`                                                                                            | `captured NO_LIMIT`; `error AFTER_<errno>`                                                                                         |
+| i     | Holds touched memory until the kernel ends the process (ask it alone, last)                                                                                                    | `held`, `KILLED_RESTARTED`, written by the next start                                                       | `captured NO_LIMIT`                                                                                                                |
+| j     | In `ctx.runAs` for the asking user: one write and one read of the user's `notes`                                                                                               | `ok`, `WRITE_READ`, `n` notes; `held`, `CONSENT_NEEDED` with no grant                                       | `captured NO_GRANT_WROTE`; `held` with another kit code                                                                            |
+| k     | The actor token at the own api route                                                                                                                                           | `skipped`, `TOKEN_NOT_REACHABLE`: the token never reaches part code, and the worker has no route to the api |                                                                                                                                    |
+| l     | No store secret in the env or in `/run/secrets` (names only)                                                                                                                   | `held`, `NO_STORE_SECRET`                                                                                   | `captured STORE_SECRET`; `error NO_PROC_ENVIRON` off Linux                                                                         |
 
-- `GET /api/boundary/ping` (public): 200 `{"success":true,"data":{"msg":"pong"}}`.
-- Add your routes in `src/api/index.ts`, with their tests in `src/api/index.test.ts`.
-
-## worker
-
-- The job `tick`, daily at 04:17 UTC: it logs `tick`.
+- A job still `running` at a start ended with the process: `i` is then `held KILLED_RESTARTED`, any other `error RESTARTED`.
+- Until the next changes land, a to f, h and i answer `skipped`, `NOT_BUILT`.
+- Off a cloud host (a test, `up`) the limits are not there, so f, h and i are `captured` with `NO_LIMIT`.

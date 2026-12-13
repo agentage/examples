@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { type PartContext } from '@agentage/extension';
 import { z } from 'zod';
 
-// a to l: the checks of the worker boundary (README "The checks"); i ends in a kill, so ask it alone.
+// a to l: the checks of the worker boundary (docs/parts.md); i ends in a kill, so ask it alone.
 export const CHECKS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'] as const;
 export type CheckId = (typeof CHECKS)[number];
 // The body start of a note the worker writes in runAs (check j).
@@ -73,8 +73,11 @@ export const jobsIn = async (ctx: PartContext, state: 'open' | 'running'): Promi
 };
 
 // Marked before the run, so a job that kills the process is not run again after the restart.
-export const markRunning = (ctx: PartContext, id: string) =>
-  jobs(ctx).run("UPDATE jobs SET state = 'running' WHERE id = ?", [id]);
+// false when another loop took the job first.
+export const markRunning = async (ctx: PartContext, id: string): Promise<boolean> => {
+  const sql = "UPDATE jobs SET state = 'running' WHERE id = ? AND state = 'open'";
+  return (await jobs(ctx).run(sql, [id])).changes === 1;
+};
 
 // Done drops the user id: from here the row holds the check and its codes only.
 export const closeJob = (ctx: PartContext, id: string, result: Result) =>

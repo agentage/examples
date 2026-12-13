@@ -67,7 +67,7 @@ export function create(ctx: ApiContext) {
     }
   );
 
-  // The parts of the process that answered (AGENTAGE_PARTS): the edge never reaches the worker (check l).
+  // The parts of the process that answered (AGENTAGE_PARTS): the edge never reaches the worker.
   route(
     'get',
     '/part',
@@ -76,6 +76,6 @@ export function create(ctx: ApiContext) {
       scope: 'public',
       output: z.object({ parts: z.string() }),
     },
-    async () => ({ parts: (await environ()).get('AGENTAGE_PARTS') ?? 'all' })
+    async () => ({ parts: (await environ())?.get('AGENTAGE_PARTS') ?? 'all' })
   );
 }

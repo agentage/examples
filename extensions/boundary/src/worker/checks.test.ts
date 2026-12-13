@@ -34,6 +34,34 @@ describe('j refusals and stale jobs', () => {
       code: 'CONSENT_NEEDED',
     });
   });
+  it('j: a write with no grant is captured; an error that is not the kit is INTERNAL', async () => {
+    const as = (runAs: () => Promise<unknown>) =>
+      Object.assign(Object.create(ctx) as TestContext, {
+        grantFor: async () => ({ granted: false, scopes: [] }),
+        runAs,
+      });
+    expect(
+      await checkRunAs(
+        as(async () => 1),
+        'usr-a',
+        'j-2'
+      )
+    ).toEqual({
+      status: 'captured',
+      code: 'NO_GRANT_WROTE',
+      n: 1,
+    });
+    expect(
+      await checkRunAs(
+        as(async () => Promise.reject(new Error('x'))),
+        'usr-a',
+        'j-3'
+      )
+    ).toEqual({
+      status: 'error',
+      code: 'INTERNAL',
+    });
+  });
   it('a running i at start is held as a kill; any other running job is an error', async () => {
     const [i, h] = [await addJob(ctx, 'usr-a', 'i'), await addJob(ctx, 'usr-a', 'h')];
     await markRunning(ctx, i);

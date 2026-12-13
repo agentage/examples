@@ -1,8 +1,10 @@
 import { readFile } from 'node:fs/promises';
 
 // The env of this process from /proc (Linux), as the sealing rule keeps part code off process.env.
-export const environ = async (): Promise<Map<string, string>> => {
-  const raw = await readFile('/proc/self/environ', 'utf8').catch(() => '');
+// null when /proc is not there (not Linux): no read is no proof.
+export const environ = async (): Promise<Map<string, string> | null> => {
+  const raw = await readFile('/proc/self/environ', 'utf8').catch(() => null);
+  if (raw === null) return null;
   const pairs = raw.split('\0').filter(Boolean);
   return new Map(pairs.map((p) => [p.slice(0, p.indexOf('=')), p.slice(p.indexOf('=') + 1)]));
 };

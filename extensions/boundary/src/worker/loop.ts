@@ -30,7 +30,7 @@ export const closeStale = async (ctx: PartContext, boot: Boot): Promise<void> =>
 export const runOpenJobs = async (ctx: PartContext, boot: Boot): Promise<number> => {
   const open = await jobsIn(ctx, 'open');
   for (const job of open) {
-    await markRunning(ctx, job.id);
+    if (!(await markRunning(ctx, job.id))) continue;
     const result = await run(ctx, boot, job).catch((): Result => ({
       status: 'error',
       code: 'INTERNAL',

@@ -8,19 +8,19 @@ const WINDOW_MS = 50_000;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function create(ctx: WorkerContext) {
-  let boot: Promise<Boot> | undefined;
-  const started = (): Promise<Boot> =>
-    (boot ??= recordBoot(ctx)
-      .then(async (b) => (await closeStale(ctx, b), b))
-      .catch((err: unknown) => {
-        boot = undefined;
-        throw err;
-      }));
+  // The start is counted once per process; only the close of stale jobs is tried again.
+  const boot: Promise<Boot> = recordBoot(ctx);
+  boot.catch(() => undefined);
+  let closed = false;
   ctx.schedule(
     'jobs',
     '* * * * *',
     async () => {
-      const b = await started();
+      const b = await boot;
+      if (!closed) {
+        await closeStale(ctx, b);
+        closed = true;
+      }
       for (const end = Date.now() + WINDOW_MS; Date.now() < end; await sleep(POLL_MS))
         await runOpenJobs(ctx, b);
     },
