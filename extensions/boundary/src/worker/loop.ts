@@ -2,12 +2,30 @@ import { type PartContext } from '@agentage/extension';
 import { closeJob, jobsIn, markRunning, type CheckId, type Job, type Result } from '../lib/jobs.js';
 import { checkKept, checkNoStore, type recordBoot } from './checks-host.js';
 import { checkFull, checkMemory, checkPids } from './checks-limits.js';
+import {
+  checkDirect,
+  checkGranted,
+  checkInside,
+  checkIpLiteral,
+  checkNotGranted,
+} from './checks-net.js';
 import { checkActorToken, checkRunAs } from './checks-user.js';
+import { proxyOf } from './net.js';
+
+// The app host row: the first label of the origin (test for test.agentage.io).
+export const hostOf = (ctx: PartContext): string => {
+  const first = URL.canParse(ctx.extension.origin) ? new URL(ctx.extension.origin).hostname : '';
+  return first.split('.')[0] || 'test';
+};
 
 export type Boot = Awaited<ReturnType<typeof recordBoot>>;
 const run = (ctx: PartContext, boot: Boot, job: Job): Promise<Result> => {
-  // The egress checks a to e come in the next change.
   const checks: Partial<Record<CheckId, () => Promise<Result>>> = {
+    a: checkGranted,
+    b: checkNotGranted,
+    c: checkIpLiteral,
+    d: checkDirect,
+    e: () => checkInside(hostOf(ctx), proxyOf(ctx.extension.id)),
     f: () => checkFull(ctx),
     g: () => checkKept(ctx, boot),
     h: () => checkPids(),

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { addJob, jobOf, markRunning } from '../lib/jobs.js';
 import { recordBoot } from './checks-host.js';
 import { create } from './index.js';
-import { runOpenJobs } from './loop.js';
+import { hostOf, runOpenJobs } from './loop.js';
 
 let dir: string;
 let ctx: TestContext;
@@ -89,11 +89,12 @@ describe('worker jobs', () => {
     });
     expect(await jobOf(ctx, '0'.repeat(32))).toBeUndefined();
   });
+});
 
-  it('a check not built yet is skipped', async () => {
-    const boot = await recordBoot(ctx);
-    const e = await ask('e');
-    await runOpenJobs(ctx, boot);
-    expect((await e())?.result).toEqual({ status: 'skipped', code: 'NOT_BUILT' });
+describe('hostOf', () => {
+  it('takes the first label of the origin, else test', () => {
+    const at = (origin: string) =>
+      hostOf(createTestContext({ store: false, extension: { origin } }));
+    expect([at('https://lab.agentage.io'), at('not a url')]).toEqual(['lab', 'test']);
   });
 });
