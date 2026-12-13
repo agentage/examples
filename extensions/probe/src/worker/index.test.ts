@@ -11,8 +11,11 @@ beforeAll(async () => {
 afterAll(() => ctx.close());
 
 describe('worker tick', () => {
-  it('schedules tick every minute with a 30 s timeout (the p0 waits 60 s for a row)', () => {
-    expect(ctx.jobs).toEqual([{ name: 'tick', cron: '* * * * *', options: { timeout: '30s' } }]);
+  it('schedules tick every minute with a 30 s timeout (the p0 waits 60 s for a row), and actor', () => {
+    expect(ctx.jobs).toEqual([
+      { name: 'tick', cron: '* * * * *', options: { timeout: '30s' } },
+      { name: 'actor', cron: '* * * * *', options: { timeout: '58s' } },
+    ]);
   });
 
   it('writes one tick per run and logs it into the run', async () => {

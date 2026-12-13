@@ -34,7 +34,7 @@ test('discovery is valid, lists five images by digest, a postgres store and the 
   const tools = [{ name: `${id}_echo`, scope: `${id}:read` }];
   expect(doc).toMatchObject({ id, version, tools, commands: ['ping'] });
   expect(Object.keys(doc.parts).sort()).toEqual(['api', 'mcp', 'pages', 'store', 'ui', 'worker']);
-  expect(doc.parts.store).toEqual({ kind: 'postgres', migrations: 1 });
+  expect(doc.parts.store).toEqual({ kind: 'postgres', migrations: 2 });
 });
 
 test('the resource document names the issuer and the read and write scopes', async ({
