@@ -58,6 +58,18 @@
         "type": "postgres"
       }
     },
+    "system": {
+      "scopes": [
+        "probe:read",
+        "probe:write"
+      ],
+      "parts": [
+        "worker"
+      ]
+    },
+    "hostData": {
+      "actor_asks": "the ask queue of the actor proof names the asking user; op, run id and result codes only, no user content; a row goes after one hour"
+    },
     "settings": {
       "echo.prefix": {
         "type": "string",

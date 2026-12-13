@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { ErrorEnvelopeSchema } from '@agentage/extension/contracts';
 import { createTestContext } from '@agentage/extension';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { AskBodySchema, AskIdSchema } from '../lib/actor.js';
 import { EchoQuerySchema } from '../lib/echo.schema.js';
 import { EmitBodySchema } from '../lib/emit.schema.js';
 import { EntryBodySchema } from '../lib/lite.js';
@@ -150,6 +151,35 @@ const generated = () => ({
         responses: { '200': ok(z.array(NoteSchema).max(100)) },
       },
     },
+    '/api/probe/actor/asks': {
+      post: {
+        operationId: 'addAsk',
+        security: [{ pat: [`${id}:write`] }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: json(AskBodySchema) } },
+        },
+        responses: { '201': ok(z.object({ id: z.int() })), '400': invalid },
+      },
+    },
+    '/api/probe/actor/asks/{id}': {
+      get: {
+        operationId: 'getAsk',
+        security: [{ pat: [`${id}:read`] }],
+        parameters: parameters(AskIdSchema, 'path'),
+        responses: {
+          '200': ok(
+            z.object({
+              id: z.int(),
+              state: z.enum(['open', 'done']),
+              result: z.record(z.string(), z.unknown()).nullable(),
+            })
+          ),
+          '400': invalid,
+          '404': notFound,
+        },
+      },
+    },
     '/api/probe/pg/notes/{id}': {
       delete: {
         operationId: 'deleteNote',
@@ -163,6 +193,7 @@ const generated = () => ({
 
 describe('openapi.json', () => {
   it('equals what the Zod schemas generate', () => {
+    if (process.env['WRITE_OPENAPI']) writeFileSync(FILE, JSON.stringify(generated()));
     expect(JSON.parse(readFileSync(FILE, 'utf8'))).toEqual(generated());
   });
 

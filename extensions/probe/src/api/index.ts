@@ -1,5 +1,6 @@
 import { type Request, type Response, Router } from 'express';
 import { fail, ok, parse, type PartContext } from '@agentage/extension';
+import { addAsk, askOf, AskBodySchema, AskIdSchema } from '../lib/actor.js';
 import { EchoQuerySchema } from '../lib/echo.schema.js';
 import { addEntry, countEntries, dbFailure, EntryBodySchema, listEntries } from '../lib/lite.js';
 import {
@@ -82,5 +83,21 @@ export const create = (ctx: PartContext): Router => {
       res.json(ok({ id }));
     })
   );
+  // The actor proof (docs/parts.md "actor"): the worker answers an ask in runAs for the caller.
+  const subOf = (req: Request): string => {
+    const sub = ctx.auth.caller(req)?.sub;
+    if (!sub) throw fail('UNAUTHORIZED', 'an ask needs a signed-in user');
+    return sub;
+  };
+  router.post('/actor/asks', async (req, res) => {
+    const ask = parse(AskBodySchema, req.body ?? {}, 'Invalid body');
+    res.status(201).json(ok({ id: await addAsk(ctx.store, subOf(req), ask) }));
+  });
+  router.get('/actor/asks/:id', async (req, res) => {
+    const { id } = parse(AskIdSchema, req.params, 'Invalid id');
+    const row = await askOf(ctx.store, subOf(req), id);
+    if (!row) throw fail('NOT_FOUND', 'no such ask');
+    res.json(ok({ id, state: row['state'], result: row['result'] ?? null }));
+  });
   return router;
 };

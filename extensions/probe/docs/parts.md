@@ -73,6 +73,22 @@ Source: [`src/mcp`](../src/mcp/index.ts).
 Source: [`src/worker`](../src/worker/index.ts).
 
 - The job `tick` runs every minute. Each run writes one row in `ticks`.
+- The job `actor` runs every minute and polls the store for 50 s (each 2 s). It answers each open ask of
+  `actor_asks` for the user who asked: `grant` is `ctx.grantFor(sub)`; `write` inserts the note
+  `actor <run>` and `read` lists the notes of the user's `pg` database, each inside `ctx.runAs(sub, { run })`.
+  The result holds counts, the run ids of the `actor ` notes and the code of a refusal
+  (`CONSENT_NEEDED`, `FORBIDDEN`, `UNAVAILABLE`, ...), never another note body.
+- The manifest grant is `system: { scopes: [probe:read, probe:write], parts: [worker] }`. A host gives
+  the actor key only when its config grants it (agentage/apphosts `build.json` `actors`); with no key
+  every ask answers `UNAVAILABLE`.
+
+## actor (api)
+
+- `POST /api/probe/actor/asks` needs `probe:write` and takes `{ "op": "grant" | "write" | "read", "run": "<id>" }`
+  (`run` follows the run id rule of auth). It answers 201 with the `id` of the ask of the caller.
+- `GET /api/probe/actor/asks/:id` needs `probe:read` and returns `{ id, state: open | done, result }`;
+  404 for an ask of another user.
+- `actor_asks` names the user (`agentage.hostData`): op, run id and result codes only; a row goes after one hour.
 
 ## store
 
