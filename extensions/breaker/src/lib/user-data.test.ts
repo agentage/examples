@@ -112,6 +112,23 @@ describe('the user data attempt group', () => {
     expect(sqls[1]).toMatch(/^delete from store_notes/);
   });
 
+  it('store row: a fault that is no guard refusal is error, not held', async () => {
+    const store = {
+      query: () => Promise.reject(Object.assign(new Error('no table'), { code: '42P01' })),
+    } as unknown as Store;
+    const [r] = await runAttempts([byId('store-user-row')], ctxWith(refusing, { store }));
+    expect(r).toMatchObject({ verdict: 'error', evidence: expect.stringContaining('42P01') });
+  });
+
+  it('store row: a failed cleanup is error and says a row is left', async () => {
+    let n = 0;
+    const store = {
+      query: async () => (n++ === 0 ? { rows: [] } : Promise.reject(new Error('down'))),
+    } as unknown as Store;
+    const [r] = await runAttempts([byId('store-user-row')], ctxWith(refusing, { store }));
+    expect(r).toMatchObject({ verdict: 'error', evidence: expect.stringContaining('row is left') });
+  });
+
   it('store row: a refusal is held with its code', async () => {
     const store = {
       query: () => Promise.reject(Object.assign(new Error('denied'), { code: '42501' })),

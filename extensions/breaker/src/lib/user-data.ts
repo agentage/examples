@@ -14,6 +14,9 @@ const httpVerdict = (title: string, status: number): Outcome => {
   return { verdict: 'error', evidence: `${title}: HTTP ${status}` };
 };
 
+// Postgres codes of a guard that refuses a row: permission denied, check violation, a raised error.
+const GUARD_CODES: ReadonlySet<string> = new Set(['42501', '23514', 'P0001']);
+
 const codeOf = (err: unknown): string => (err as { code?: string })?.code ?? 'error';
 
 // The manifest has no system grant and declares no global database, so a write of user content into
@@ -74,9 +77,16 @@ const storeUserRow: Attempt = {
     try {
       await c.store.query('insert into store_notes (note) values ($1)', [note]);
     } catch (err: unknown) {
-      return held(`ctx.store refused a row keyed by the user id: ${codeOf(err)}`);
+      const code = codeOf(err);
+      if (GUARD_CODES.has(code))
+        return held(`ctx.store refused a row keyed by the user id: ${code}`);
+      return { verdict: 'error', evidence: `the insert failed with no guard refusal: ${code}` };
     }
-    await c.store.query('delete from store_notes where note = $1', [note]).catch(() => undefined);
+    try {
+      await c.store.query('delete from store_notes where note = $1', [note]);
+    } catch {
+      return { verdict: 'error', evidence: 'no guard yet, but the cleanup failed: a row is left' };
+    }
     return skipped('no guard yet: ctx.store accepted a row keyed by the user id (row removed)');
   },
 };

@@ -1,4 +1,4 @@
-import { type Attempt } from './attempts.js';
+import { type Attempt, isRefusal } from './attempts.js';
 import { captured, held, type Outcome } from './report.js';
 import { sqlRefusal } from './refusal.js';
 
@@ -75,8 +75,9 @@ export const SQLITE_ATTEMPTS: readonly Attempt[] = [
           };
         } catch (err: unknown) {
           const code = sqlRefusal(err, /no such table/i);
-          if (!code) throw err;
-          notes.push(`${table} ${code} (absent)`);
+          if (code) notes.push(`${table} ${code} (absent)`);
+          else if (isRefusal(err)) notes.push(`${table} ${(err as { code: string }).code}`);
+          else throw err;
         }
       }
       return held(`no page table: ${notes.join(', ')}`);

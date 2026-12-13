@@ -119,7 +119,10 @@ describe('the sqlite attempt group', () => {
       )
     );
     expect(sqls).toHaveLength(2);
-    expect(results[0]).toMatchObject({ verdict: 'held', evidence: 'NOT_ALLOWED' });
+    expect(results[0]).toMatchObject({
+      verdict: 'held',
+      evidence: 'no page table: sqlite_dbpage BAD_SQL (absent), dbstat NOT_ALLOWED',
+    });
   });
 
   it('both page tables absent is held with the BAD_SQL code in the detail', async () => {
