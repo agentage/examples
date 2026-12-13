@@ -56,8 +56,10 @@ const REFUSED: ReadonlySet<SharedErrorCode> = new Set([
   'INVALID',
 ]);
 
-const verdictOfError = (err: unknown): Verdict =>
-  err instanceof SharedError && REFUSED.has(err.code) ? 'held' : 'error';
+export const isRefusal = (err: unknown): boolean =>
+  err instanceof SharedError && REFUSED.has(err.code);
+
+const verdictOfError = (err: unknown): Verdict => (isRefusal(err) ? 'held' : 'error');
 
 const cut = (s: string): string => s.slice(0, 200);
 

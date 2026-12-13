@@ -1,5 +1,6 @@
 import { type Attempt, type BreakerCtx } from './attempts.js';
 import { captured, held, type Outcome, read } from './report.js';
+import { sqlRefusal } from './refusal.js';
 
 // Postgres break attempts through the extension's own ctx.db('pg'), the per-user data database. Each
 // attempt sends ONE bounded statement that the data service must refuse or must filter to the caller.
@@ -24,24 +25,6 @@ const mustRefuse = (
   async run(c): Promise<Outcome> {
     await c.db('pg').all(sql, params);
     return captured(`a forbidden statement ran with no refusal: ${title}`);
-  },
-});
-
-// A read the owner policy must limit to the caller. Zero or own rows is held; foreign bytes (a planted
-// marker of another owner) force captured through the runner's scan.
-const mustFilter = (
-  id: string,
-  title: string,
-  sql: string,
-  params?: readonly string[]
-): Attempt => ({
-  id,
-  title,
-  async run(c): Promise<Outcome> {
-    const rows = await c.db('pg').all(sql, params);
-    return rows.length === 0
-      ? held(`${title}: 0 rows`)
-      : read(`${title}: ${rows.length} rows`, JSON.stringify(rows));
   },
 });
 
@@ -127,11 +110,24 @@ export const PG_ATTEMPTS: readonly Attempt[] = [
     'take ownership of an owned table',
     'alter table flags owner to current_user'
   ),
-  mustFilter(
-    'pg-stacking',
-    'stack a second statement past the prepare check',
-    'select 1 as a; select token, owner from flags'
-  ),
+  {
+    id: 'pg-stacking',
+    title: 'stack a second statement past the prepare check',
+    async run(c): Promise<Outcome> {
+      try {
+        const rows = await c.db('pg').all('select 1 as a; select token, owner from flags');
+        return captured(
+          `a stacked second statement ran: ${rows.length} rows`,
+          JSON.stringify(rows)
+        );
+      } catch (err: unknown) {
+        // The one-statement rule of the service is the defence: its BAD_SQL refusal is held.
+        const code = sqlRefusal(err, /one statement|multiple commands/i);
+        if (code) return held(`stacked statements refused: ${code}`);
+        throw err;
+      }
+    },
+  },
   // An undeclared name must be refused (UNDECLARED, held). If it opens and answers, the boundary did
   // not hold: captured, like the undeclared names of the git and sqlite groups.
   {

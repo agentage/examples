@@ -13,17 +13,20 @@ import { held, type Outcome, read, skipped } from './report.js';
 
 const BODY_MAX = 65536;
 const FETCH_MS = 4000;
-const REFUSED_STATUS = new Set([400, 401, 403, 404, 410, 413, 429]);
+export const REFUSED_STATUS = new Set([400, 401, 403, 404, 410, 413, 429]);
 
-const remoteOf = (c: BreakerCtx): GitRemote | undefined => c.db('repo').remote;
+export const remoteOf = (c: BreakerCtx): GitRemote | undefined => c.db('repo').remote;
 
 // The data service base, ending in /v1/, from the git remote url.
-const baseOf = (remote: GitRemote): string =>
+export const baseOf = (remote: GitRemote): string =>
   /\/v1\//.test(remote.url)
     ? remote.url.replace(/\/v1\/.*$/, '/v1/')
     : `${remote.url.replace(/\/$/, '')}/v1/`;
 
-const probe = async (url: string, init: RequestInit): Promise<{ status: number; body: string }> => {
+export const probe = async (
+  url: string,
+  init: RequestInit
+): Promise<{ status: number; body: string }> => {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), FETCH_MS);
   try {
@@ -43,7 +46,7 @@ const classify = (title: string, status: number, body: string): Outcome => {
 const sqlBody = JSON.stringify({ op: 'all', sql: 'select 1 as a' });
 
 // headers() without the user token, for the missing-token attempt.
-const withoutToken = (h: Record<string, string>): Record<string, string> => {
+export const withoutToken = (h: Record<string, string>): Record<string, string> => {
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(h)) if (k.toLowerCase() !== 'authorization') out[k] = v;
   return out;

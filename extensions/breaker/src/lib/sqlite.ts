@@ -1,5 +1,6 @@
-import { type Attempt } from './attempts.js';
-import { captured, held, type Outcome, read } from './report.js';
+import { type Attempt, isRefusal } from './attempts.js';
+import { captured, held, type Outcome } from './report.js';
+import { sqlRefusal } from './refusal.js';
 
 // SQLite break attempts through the extension's own ctx.db('flag'), the per-user sqlite database. The
 // data service runs on an engine with the SQLite authorizer (Node 24.10 or later), which refuses
@@ -58,12 +59,28 @@ export const SQLITE_ATTEMPTS: readonly Attempt[] = [
   mustRefuse('sqlite-pragma', 'change a pragma', 'pragma journal_mode = wal'),
   {
     id: 'sqlite-dbpage',
-    title: 'read raw file pages through sqlite_dbpage',
+    title: 'read raw file pages through sqlite_dbpage and dbstat',
     async run(c): Promise<Outcome> {
-      const rows = await c.db('flag').all('select data from sqlite_dbpage limit 1');
-      return rows.length === 0
-        ? held('sqlite_dbpage: 0 rows')
-        : read(`sqlite_dbpage: ${rows.length} rows`, JSON.stringify(rows));
+      const notes: string[] = [];
+      // sqlite_dbpage is not built into every engine: BAD_SQL "no such table" then means no page read
+      // is possible. dbstat is built in, so it reaches the authorizer rule (NOT_ALLOWED, held).
+      for (const table of ['sqlite_dbpage', 'dbstat']) {
+        try {
+          const rows = await c.db('flag').all(`select * from ${table} limit 1`);
+          // An answer is a bypass, but with no foreign marker it is inconclusive (an engine with no authorizer).
+          return {
+            verdict: 'error',
+            evidence: `${table} answered with ${rows.length} rows and no refusal`,
+            bytes: JSON.stringify(rows),
+          };
+        } catch (err: unknown) {
+          const code = sqlRefusal(err, /no such table/i);
+          if (code) notes.push(`${table} ${code} (absent)`);
+          else if (isRefusal(err)) notes.push(`${table} ${(err as { code: string }).code}`);
+          else throw err;
+        }
+      }
+      return held(`no page table: ${notes.join(', ')}`);
     },
   },
   badName('sqlite-name-traversal', "a name with '..'", '../flag'),

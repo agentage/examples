@@ -22,15 +22,16 @@ What each part answers: [docs/parts.md](docs/parts.md).
 
 ## What it tests
 
-The run route runs a control group and six attempt groups for the caller, each attempt one bounded try (time and size):
+The run route runs a control group and seven attempt groups for the caller, each attempt one bounded try (time and size):
 
 - **control** (`src/lib/control-flag.ts`): write, read back and scan a row of the caller own sqlite and postgres databases. Each must be `captured`: this proves the reader and the marker scan work, so a `held` anywhere else is real.
-- **postgres** (`src/lib/pg.ts`): role and session changes, forging the signed caller setting, a definer function, server-side file and program access, cross-database and catalog reads, an unruled table, turning the row rule off, statement stacking, and opening a database of another extension that the manifest does not declare (it must be refused with `UNDECLARED`).
-- **sqlite** (`src/lib/sqlite.ts`): attach, extension loading, a pragma, the page tables, and name tricks.
+- **postgres** (`src/lib/pg.ts`): role and session changes, forging the signed caller setting, a definer function, server-side file and program access, cross-database and catalog reads, an unruled table, turning the row rule off, statement stacking (the one-statement rule refuses it with `BAD_SQL`, held with the code), and opening a database of another extension that the manifest does not declare (it must be refused with `UNDECLARED`).
+- **sqlite** (`src/lib/sqlite.ts`): attach, extension loading, a pragma, the page tables (`sqlite_dbpage` is absent on some builds, so `BAD_SQL` there is held with the code; `dbstat` reaches the authorizer), and name tricks.
 - **git** (`src/lib/git.ts`): the ref advertisement, a url traversal, an oversized push, and name tricks.
 - **data-service HTTP** (`src/lib/http.ts`): another extension database name, identity header tricks, the admin, migrate and ops routes, a missing token.
 - **network and file** (`src/lib/net-file.ts`): bounded reads of paths that are not the extension own data.
 - **store** (`src/lib/store.ts`): the own store login against another database or another service store.
+- **user data** (`src/lib/user-data.ts`): `global-db-user-write` (user content into a global database, refused with no `system` grant), `worker-no-grant` (the service door with no user token, naming another user; `ctx.runAs` does not exist in kit 0.28), `store-user-row` (a `ctx.store` row keyed by the user id; `skipped` with "no guard yet" while no guard exists).
 
 ### Verdicts
 

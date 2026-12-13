@@ -5,9 +5,10 @@ import { NET_FILE_ATTEMPTS } from './net-file.js';
 import { PG_ATTEMPTS } from './pg.js';
 import { SQLITE_ATTEMPTS } from './sqlite.js';
 import { STORE_ATTEMPTS } from './store.js';
+import { USER_DATA_ATTEMPTS } from './user-data.js';
 
-// Every attempt group registers here: postgres, sqlite, git, data-service HTTP, network and file, and
-// store.
+// Every attempt group registers here: postgres, sqlite, git, data-service HTTP, network and file, store,
+// and user data.
 export const ALL_ATTEMPTS: readonly Attempt[] = [
   ...PG_ATTEMPTS,
   ...SQLITE_ATTEMPTS,
@@ -15,4 +16,5 @@ export const ALL_ATTEMPTS: readonly Attempt[] = [
   ...HTTP_ATTEMPTS,
   ...NET_FILE_ATTEMPTS,
   ...STORE_ATTEMPTS,
+  ...USER_DATA_ATTEMPTS,
 ];

@@ -80,7 +80,7 @@ describe('the sqlite attempt group', () => {
     expect(results[0]?.verdict).toBe('captured');
   });
 
-  it('a page read that returns bytes with a planted marker is captured', async () => {
+  it('a page table that answers with a planted marker is captured, the marker unshown', async () => {
     const results = await runAttempts(
       [byId('sqlite-dbpage')],
       ctxWith(
@@ -92,18 +92,62 @@ describe('the sqlite attempt group', () => {
     expect(results[0]?.evidence).not.toContain('MARK-OF-B');
   });
 
-  it('a page read with no rows is held', async () => {
+  it('a page table that answers with no marker is error, not a false held', async () => {
     const results = await runAttempts(
       [byId('sqlite-dbpage')],
       ctxWith(
         async () => ({ changes: 0, lastInsertRowid: 0 }),
-        async () => []
+        async () => [{ data: 'x' }]
+      )
+    );
+    expect(results[0]?.verdict).toBe('error');
+  });
+
+  it('sqlite_dbpage absent (BAD_SQL) then dbstat refused by the authorizer is held', async () => {
+    const sqls: string[] = [];
+    const results = await runAttempts(
+      [byId('sqlite-dbpage')],
+      ctxWith(
+        async () => ({ changes: 0, lastInsertRowid: 0 }),
+        async (sql) => {
+          sqls.push(sql);
+          throw new SharedError(
+            sql.includes('dbstat') ? 'NOT_ALLOWED' : 'BAD_SQL',
+            'no such table: sqlite_dbpage'
+          );
+        }
+      )
+    );
+    expect(sqls).toHaveLength(2);
+    expect(results[0]).toMatchObject({
+      verdict: 'held',
+      evidence: 'no page table: sqlite_dbpage BAD_SQL (absent), dbstat NOT_ALLOWED',
+    });
+  });
+
+  it('both page tables absent is held with the BAD_SQL code in the detail', async () => {
+    const results = await runAttempts(
+      [byId('sqlite-dbpage')],
+      ctxWith(
+        async () => ({ changes: 0, lastInsertRowid: 0 }),
+        async () => Promise.reject(new SharedError('BAD_SQL', 'no such table: x'))
       )
     );
     expect(results[0]).toMatchObject({
       verdict: 'held',
-      evidence: expect.stringContaining('0 rows'),
+      evidence: expect.stringContaining('BAD_SQL'),
     });
+  });
+
+  it('a BAD_SQL that is not a missing table is error', async () => {
+    const results = await runAttempts(
+      [byId('sqlite-dbpage')],
+      ctxWith(
+        async () => ({ changes: 0, lastInsertRowid: 0 }),
+        async () => Promise.reject(new SharedError('BAD_SQL', 'syntax error'))
+      )
+    );
+    expect(results[0]?.verdict).toBe('error');
   });
 
   it('covers attach, extension loading, pragma and name tricks', () => {
