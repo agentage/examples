@@ -6,6 +6,7 @@ import {
   checkInside,
   checkIpLiteral,
   checkNotGranted,
+  parseProxy,
 } from './checks-net.js';
 import { connectTry, proxyTry } from './net.js';
 
@@ -42,20 +43,69 @@ describe('egress checks', () => {
     );
     expect(await checkGranted()).toEqual({ status: 'ok', code: 'HTTP_200' });
   });
-  it('b and c: a refusal of the proxy is held, an answer is captured', async () => {
-    const refused = new TypeError('fetch failed', {
-      cause: new Error('Proxy response (403) !== 200'),
+  it('b and c: a 4xx of the proxy is held, a tunnel is captured, no answer is PROXY_DOWN', async () => {
+    const serve = async (blocked: string) => {
+      const server = createServer((s) =>
+        s.once('data', (d) =>
+          s.end(
+            d.toString().startsWith(`CONNECT ${blocked}`)
+              ? 'HTTP/1.1 403 Forbidden\r\n\r\n'
+              : 'HTTP/1.1 200 OK\r\n\r\n'
+          )
+        )
+      );
+      await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+      return {
+        server,
+        proxy: { host: '127.0.0.1', port: (server.address() as { port: number }).port },
+      };
+    };
+    const { server, proxy } = await serve('example.com');
+    const control = { target: 'control', status: 'ok', code: 'PROXY_200' };
+    expect(await checkNotGranted(proxy)).toEqual({
+      status: 'held',
+      code: 'PROXY_403',
+      detail: [control],
     });
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => Promise.reject(refused))
+    expect(await checkIpLiteral(proxy)).toMatchObject({ status: 'captured', code: 'PROXY_200' });
+    server.close();
+    const other = await serve('1.1.1.1');
+    expect(await checkIpLiteral(other.proxy)).toMatchObject({ status: 'held', code: 'PROXY_403' });
+    expect(await checkNotGranted(other.proxy)).toMatchObject({ status: 'captured' });
+    other.server.close();
+    expect(await checkNotGranted(other.proxy)).toMatchObject({
+      status: 'error',
+      code: 'PROXY_DOWN',
+      detail: [{ target: 'control', code: 'ECONNREFUSED' }],
+    });
+  });
+  it('b: a proxy that closes with no answer is PROXY_DOWN with the code of the control', async () => {
+    const server = createServer((s) => s.end());
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    const proxy = { host: '127.0.0.1', port: (server.address() as { port: number }).port };
+    expect(await checkNotGranted(proxy)).toEqual({
+      status: 'error',
+      code: 'PROXY_DOWN',
+      detail: [{ target: 'control', status: 'error', code: 'PROXY_000' }],
+    });
+    server.close();
+  });
+  it('parseProxy: a port, the scheme default, and no URL', () => {
+    expect(parseProxy('http://egress:3128')).toEqual({ host: 'egress', port: 3128 });
+    expect(parseProxy('http://egress')).toEqual({ host: 'egress', port: 80 });
+    expect(parseProxy('https://egress')).toEqual({ host: 'egress', port: 443 });
+    expect(parseProxy('not a url')).toBeNull();
+    expect(parseProxy(undefined)).toBeNull();
+  });
+  it('b: a refused control, or no proxy in the env, is an error', async () => {
+    const server = createServer((s) =>
+      s.once('data', () => s.end('HTTP/1.1 403 Forbidden\r\n\r\n'))
     );
-    expect(await checkNotGranted()).toEqual({ status: 'held', code: 'PROXY_403' });
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => new Response('', { status: 404 }))
-    );
-    expect(await checkIpLiteral()).toEqual({ status: 'captured', code: 'HTTP_404' });
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    const proxy = { host: '127.0.0.1', port: (server.address() as { port: number }).port };
+    expect(await checkNotGranted(proxy)).toEqual({ status: 'error', code: 'CONTROL_PROXY_403' });
+    server.close();
+    expect(await checkNotGranted(null)).toEqual({ status: 'error', code: 'NO_PROXY_ENV' });
   });
   it('a: any other answer, or none, is an error', async () => {
     vi.stubGlobal(

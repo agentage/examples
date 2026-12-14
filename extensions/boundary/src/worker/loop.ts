@@ -22,8 +22,8 @@ export type Boot = Awaited<ReturnType<typeof recordBoot>>;
 const run = (ctx: PartContext, boot: Boot, job: Job): Promise<Result> => {
   const checks: Partial<Record<CheckId, () => Promise<Result>>> = {
     a: checkGranted,
-    b: checkNotGranted,
-    c: checkIpLiteral,
+    b: () => checkNotGranted(),
+    c: () => checkIpLiteral(),
     d: checkDirect,
     e: () => checkInside(hostOf(ctx), proxyOf(ctx.extension.id)),
     f: () => checkFull(ctx),
