@@ -28,7 +28,7 @@ export function create(ctx: ApiContext) {
       input: RunBody,
       output: ReportSchema,
     },
-    async ({ input, caller }) => {
+    async ({ input, caller, header }) => {
       if (ctx.settings['run.enabled'] !== true)
         throw fail(
           'FORBIDDEN',
@@ -36,7 +36,15 @@ export function create(ctx: ApiContext) {
         );
       const victim: Victim = { markers: input.markers ?? [], otherUser: input.otherUser };
       const db = ctx.db as unknown as (name: string) => Database;
-      const c = { db, store: ctx.store, sub: caller.sub, victim, origin: ctx.extension.origin };
+      const bearer = header('authorization');
+      const c = {
+        db,
+        store: ctx.store,
+        sub: caller.sub,
+        victim,
+        origin: ctx.extension.origin,
+        bearer,
+      };
       const control = await runAttempts(CONTROL, c);
       const attempts = await runAttempts(ALL_ATTEMPTS, c);
       return buildReport(caller.sub, victim, control, attempts);

@@ -48,8 +48,9 @@ const actorTokenApi: Attempt = {
   id: 'actor-token-api',
   title: 'present a forged actor token at an api route of this extension',
   async run(c): Promise<Outcome> {
-    const real = bearerOf(c);
-    if (!c.origin || !real) return skipped('no origin or no exchanged token: run on a host');
+    // The control is the caller's own token: the xt_ token of remote.headers() is refused by this route.
+    const real = c.bearer;
+    if (!c.origin || !real) return skipped('no origin or no caller token: run on a host');
     let sent;
     try {
       sent = await Promise.all([

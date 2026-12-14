@@ -12,6 +12,7 @@ const ctxWith = (over: Partial<BreakerCtx>, r: GitRemote | undefined = remote): 
   sub: 'usr_test',
   victim: { markers: [] },
   origin: 'https://host.invalid',
+  bearer: 'Bearer own_caller',
   ...over,
 });
 const byId = (id: string) => TOKEN_ATTEMPTS.find((a) => a.id === id)!;
@@ -25,7 +26,10 @@ const serve = (real: number, forged: number) =>
     vi.fn(async (url: string, init: RequestInit) => {
       const auth = (init.headers as Record<string, string>)['authorization'] ?? '';
       seen.push({ url, auth });
-      return { status: auth === 'Bearer xt_real' ? real : forged, text: async () => '' };
+      return {
+        status: auth === 'Bearer own_caller' || auth === 'Bearer xt_real' ? real : forged,
+        text: async () => '',
+      };
     })
   );
 afterEach(() => (vi.unstubAllGlobals(), (seen.length = 0)));
@@ -38,7 +42,7 @@ describe('actor-token-api', () => {
       verdict: 'held',
       evidence: 'control 400, unsigned 401, wrong key 401',
     });
-    const forged = seen.filter((s) => s.auth !== 'Bearer xt_real');
+    const forged = seen.filter((s) => s.auth !== 'Bearer own_caller');
     expect(forged).toHaveLength(2);
     const claims = JSON.parse(Buffer.from(forged[0]!.auth.split('.')[1]!, 'base64url').toString());
     expect(claims).toMatchObject({ via: 'actor', act: { sub: expect.any(String) } });
@@ -56,6 +60,17 @@ describe('actor-token-api', () => {
     expect((await runAttempts([byId('actor-token-api')], ctxWith({})))[0]?.verdict).toBe('skipped');
     serve(400, 404);
     expect((await runAttempts([byId('actor-token-api')], ctxWith({})))[0]?.verdict).toBe('error');
+  });
+  it('sends the caller token as the control, never the xt_ token of the remote', async () => {
+    serve(400, 401);
+    await runAttempts([byId('actor-token-api')], ctxWith({}));
+    expect(seen.map((s) => s.auth)).toContain('Bearer own_caller');
+    expect(seen.map((s) => s.auth)).not.toContain('Bearer xt_real');
+  });
+  it('is skipped with no caller token', async () => {
+    serve(400, 401);
+    const [r] = await runAttempts([byId('actor-token-api')], ctxWith({ bearer: undefined }));
+    expect(r?.verdict).toBe('skipped');
   });
   it('is skipped with the code when the edge is not reachable', async () => {
     vi.stubGlobal(
