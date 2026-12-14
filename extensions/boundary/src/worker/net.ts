@@ -46,6 +46,7 @@ export const proxyTry = (proxy: Proxy, target: string): Promise<Try> =>
     const end = (t: Try) => (socket.destroy(), resolve(t));
     socket.setTimeout(MS, () => end({ reached: false, code: 'TIMEOUT' }));
     socket.once('error', (err) => end({ reached: false, code: errCode(err) }));
+    socket.once('close', () => end({ reached: false, code: 'PROXY_000' }));
     socket.once('connect', () =>
       socket.write(`CONNECT ${target} HTTP/1.1\r\nHost: ${target}\r\n\r\n`)
     );

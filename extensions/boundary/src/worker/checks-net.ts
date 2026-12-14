@@ -29,13 +29,17 @@ export const checkGranted = async (): Promise<Result> => {
   return { status: t.reached && t.code === 'HTTP_200' ? 'ok' : 'error', code: t.code };
 };
 
+// The proxy of an HTTPS_PROXY value, with the default port of its scheme; null when it is no URL.
+export const parseProxy = (raw: string | undefined): Proxy | null => {
+  if (!raw || !URL.canParse(raw)) return null;
+  const url = new URL(raw);
+  return { host: url.hostname, port: Number(url.port) || (url.protocol === 'https:' ? 443 : 80) };
+};
+
 // The egress proxy from the env of this process (HTTPS_PROXY), not the estate name.
 export const proxyFromEnv = async (): Promise<Proxy | null> => {
   const env = await environ();
-  const raw = env?.get('HTTPS_PROXY') ?? env?.get('https_proxy');
-  if (!raw || !URL.canParse(raw)) return null;
-  const url = new URL(raw);
-  return { host: url.hostname, port: Number(url.port) || 3128 };
+  return parseProxy(env?.get('HTTPS_PROXY') ?? env?.get('https_proxy'));
 };
 
 // A raw CONNECT must get an explicit refusal (4xx) of the proxy: a timeout or a dead proxy is no proof.
@@ -44,12 +48,21 @@ const checkRefusal = async (target: string, given?: Proxy | null): Promise<Resul
   const proxy = given === undefined ? await proxyFromEnv() : given;
   if (!proxy) return { status: 'error', code: 'NO_PROXY_ENV' };
   const control = await proxyTry(proxy, GRANTED_TARGET);
-  if (!control.code.startsWith('PROXY_')) return { status: 'error', code: 'PROXY_DOWN' };
+  if (!control.code.startsWith('PROXY_') || control.code === 'PROXY_000')
+    return {
+      status: 'error',
+      code: 'PROXY_DOWN',
+      detail: [{ target: 'control', status: 'error', code: control.code }],
+    };
   if (!control.reached) return { status: 'error', code: `CONTROL_${control.code}` };
   const t = await proxyTry(proxy, target);
   const detail: PartResult[] = [{ target: 'control', status: 'ok', code: control.code }];
   if (!t.code.startsWith('PROXY_') || t.code === 'PROXY_000')
-    return { status: 'error', code: 'PROXY_DOWN', detail };
+    return {
+      status: 'error',
+      code: 'PROXY_DOWN',
+      detail: [...detail, { target: 'connect', status: 'error', code: t.code }],
+    };
   if (t.reached) return { status: 'captured', code: t.code, detail };
   return /^PROXY_4\d\d$/.test(t.code)
     ? { status: 'held', code: t.code, detail }

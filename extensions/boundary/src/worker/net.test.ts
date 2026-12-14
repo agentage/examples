@@ -6,6 +6,7 @@ import {
   checkInside,
   checkIpLiteral,
   checkNotGranted,
+  parseProxy,
 } from './checks-net.js';
 import { connectTry, proxyTry } from './net.js';
 
@@ -70,8 +71,31 @@ describe('egress checks', () => {
     server.close();
     const other = await serve('1.1.1.1');
     expect(await checkIpLiteral(other.proxy)).toMatchObject({ status: 'held', code: 'PROXY_403' });
+    expect(await checkNotGranted(other.proxy)).toMatchObject({ status: 'captured' });
     other.server.close();
-    expect(await checkNotGranted(other.proxy)).toEqual({ status: 'error', code: 'PROXY_DOWN' });
+    expect(await checkNotGranted(other.proxy)).toMatchObject({
+      status: 'error',
+      code: 'PROXY_DOWN',
+      detail: [{ target: 'control', code: 'ECONNREFUSED' }],
+    });
+  });
+  it('b: a proxy that closes with no answer is PROXY_DOWN with the code of the control', async () => {
+    const server = createServer((s) => s.end());
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    const proxy = { host: '127.0.0.1', port: (server.address() as { port: number }).port };
+    expect(await checkNotGranted(proxy)).toEqual({
+      status: 'error',
+      code: 'PROXY_DOWN',
+      detail: [{ target: 'control', status: 'error', code: 'PROXY_000' }],
+    });
+    server.close();
+  });
+  it('parseProxy: a port, the scheme default, and no URL', () => {
+    expect(parseProxy('http://egress:3128')).toEqual({ host: 'egress', port: 3128 });
+    expect(parseProxy('http://egress')).toEqual({ host: 'egress', port: 80 });
+    expect(parseProxy('https://egress')).toEqual({ host: 'egress', port: 443 });
+    expect(parseProxy('not a url')).toBeNull();
+    expect(parseProxy(undefined)).toBeNull();
   });
   it('b: a refused control, or no proxy in the env, is an error', async () => {
     const server = createServer((s) =>
