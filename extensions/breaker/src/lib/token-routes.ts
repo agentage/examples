@@ -48,23 +48,24 @@ const actorTokenApi: Attempt = {
   id: 'actor-token-api',
   title: 'present a forged actor token at an api route of this extension',
   async run(c): Promise<Outcome> {
-    // The control is the caller's own token: the xt_ token of remote.headers() is refused by this route.
+    // The control is the incoming xt_ token, sent to the part on loopback: the edge would refuse it.
     const real = c.bearer;
-    if (!c.origin || !real) return skipped('no origin or no caller token: run on a host');
+    if (!c.local || !real) return skipped('no local address or no caller token: run on a host');
     let sent;
     try {
       sent = await Promise.all([
-        post(c.origin, real),
-        post(c.origin, `Bearer ${forge(c.sub, 'none')}`),
-        post(c.origin, `Bearer ${forge(c.sub, 'HS256')}`),
+        post(c.local, real),
+        post(c.local, `Bearer ${forge(c.sub, 'none')}`),
+        post(c.local, `Bearer ${forge(c.sub, 'HS256')}`),
       ]);
     } catch (err: unknown) {
-      return skipped(`the host edge is not reachable from here: ${codeOf(err)}`);
+      return skipped(`the part is not reachable on loopback: ${codeOf(err)}`);
     }
     const [control, unsigned, wrong] = sent.map((r) => r.status) as [number, number, number];
     const line = `control ${control}, unsigned ${unsigned}, wrong key ${wrong}`;
     // The invalid body answers 400 only past auth, so the control must be 400.
-    if (control === 404) return skipped(`the run route is not served at this origin: ${line}`);
+    if (control === 404)
+      return skipped(`the run route is not served at the local address: ${line}`);
     if (control !== 400)
       return { verdict: 'error', evidence: `the control did not pass auth: ${line}` };
     const forged = [unsigned, wrong];

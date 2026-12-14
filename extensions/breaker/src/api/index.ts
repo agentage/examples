@@ -1,5 +1,8 @@
 import { type ApiContext, type Database, fail } from '@agentage/extension';
 import { z } from 'zod';
+
+// The port of the part image (the kit container recipe sets 8080); a part may not read the env.
+const CONTAINER_PORT = 8080;
 import { buildReport, runAttempts, type Victim } from '../lib/attempts.js';
 import { CONTROL } from '../lib/control-flag.js';
 import { ReportSchema } from '../lib/report.js';
@@ -44,6 +47,7 @@ export function create(ctx: ApiContext) {
         victim,
         origin: ctx.extension.origin,
         bearer,
+        local: `http://127.0.0.1:${CONTAINER_PORT}`,
       };
       const control = await runAttempts(CONTROL, c);
       const attempts = await runAttempts(ALL_ATTEMPTS, c);
