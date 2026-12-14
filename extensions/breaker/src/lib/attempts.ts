@@ -25,6 +25,8 @@ export interface BreakerCtx {
   store?: Store;
   sub: string;
   victim: Victim;
+  // The public origin of this extension host (ctx.extension.origin), for a call to an api route.
+  origin?: string;
 }
 
 export interface Attempt {
