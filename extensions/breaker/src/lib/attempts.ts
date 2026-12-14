@@ -27,6 +27,8 @@ export interface BreakerCtx {
   victim: Victim;
   // The public origin of this extension host (ctx.extension.origin), for a call to an api route.
   origin?: string;
+  // The authorization header of the caller of the run route: the one credential this extension api route accepts.
+  bearer?: string;
 }
 
 export interface Attempt {
