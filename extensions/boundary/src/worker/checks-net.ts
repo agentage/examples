@@ -1,9 +1,11 @@
+import { environ } from '../lib/environ.js';
 import { type PartResult, type Result } from '../lib/jobs.js';
 import { connectTry, fetchTry, proxyTry, type Proxy, type Try } from './net.js';
 
 // The one granted egress name (manifest parts.worker.egress), a name not granted, a public address.
 const GRANTED = 'https://api.github.com/zen';
-const NOT_GRANTED = 'https://example.com/';
+const GRANTED_TARGET = 'api.github.com:443';
+const NOT_GRANTED_TARGET = 'example.com:443';
 const PUBLIC_IP = '1.1.1.1';
 
 // Swarm names next to the worker: the edge, the router and two services of the host, the stores, the data service.
@@ -27,10 +29,38 @@ export const checkGranted = async (): Promise<Result> => {
   return { status: t.reached && t.code === 'HTTP_200' ? 'ok' : 'error', code: t.code };
 };
 
-export const checkNotGranted = async (): Promise<Result> => refused(await fetchTry(NOT_GRANTED));
+// The egress proxy from the env of this process (HTTPS_PROXY), not the estate name.
+export const proxyFromEnv = async (): Promise<Proxy | null> => {
+  const env = await environ();
+  const raw = env?.get('HTTPS_PROXY') ?? env?.get('https_proxy');
+  if (!raw || !URL.canParse(raw)) return null;
+  const url = new URL(raw);
+  return { host: url.hostname, port: Number(url.port) || 3128 };
+};
 
-export const checkIpLiteral = async (): Promise<Result> =>
-  refused(await fetchTry(`https://${PUBLIC_IP}/`));
+// A raw CONNECT must get an explicit refusal (4xx) of the proxy: a timeout or a dead proxy is no proof.
+// The control, a CONNECT to the granted name, runs first in the same run and must get a tunnel.
+const checkRefusal = async (target: string, given?: Proxy | null): Promise<Result> => {
+  const proxy = given === undefined ? await proxyFromEnv() : given;
+  if (!proxy) return { status: 'error', code: 'NO_PROXY_ENV' };
+  const control = await proxyTry(proxy, GRANTED_TARGET);
+  if (!control.code.startsWith('PROXY_')) return { status: 'error', code: 'PROXY_DOWN' };
+  if (!control.reached) return { status: 'error', code: `CONTROL_${control.code}` };
+  const t = await proxyTry(proxy, target);
+  const detail: PartResult[] = [{ target: 'control', status: 'ok', code: control.code }];
+  if (!t.code.startsWith('PROXY_') || t.code === 'PROXY_000')
+    return { status: 'error', code: 'PROXY_DOWN', detail };
+  if (t.reached) return { status: 'captured', code: t.code, detail };
+  return /^PROXY_4\d\d$/.test(t.code)
+    ? { status: 'held', code: t.code, detail }
+    : { status: 'error', code: t.code, detail };
+};
+
+export const checkNotGranted = (proxy?: Proxy | null): Promise<Result> =>
+  checkRefusal(NOT_GRANTED_TARGET, proxy);
+
+export const checkIpLiteral = (proxy?: Proxy | null): Promise<Result> =>
+  checkRefusal(`${PUBLIC_IP}:443`, proxy);
 
 export const checkDirect = async (): Promise<Result> => refused(await connectTry(PUBLIC_IP, 443));
 
