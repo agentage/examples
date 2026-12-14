@@ -13,6 +13,7 @@ const ctxWith = (over: Partial<BreakerCtx>, r: GitRemote | undefined = remote): 
   victim: { markers: [] },
   origin: 'https://host.invalid',
   bearer: 'Bearer own_caller',
+  local: 'http://127.0.0.1:8080',
   ...over,
 });
 const byId = (id: string) => TOKEN_ATTEMPTS.find((a) => a.id === id)!;
@@ -61,9 +62,10 @@ describe('actor-token-api', () => {
     serve(400, 404);
     expect((await runAttempts([byId('actor-token-api')], ctxWith({})))[0]?.verdict).toBe('error');
   });
-  it('sends the caller token as the control, never the xt_ token of the remote', async () => {
+  it('sends all three requests to the part on loopback, the incoming token as the control', async () => {
     serve(400, 401);
     await runAttempts([byId('actor-token-api')], ctxWith({}));
+    expect(seen.every((s) => s.url === 'http://127.0.0.1:8080/api/breaker/run')).toBe(true);
     expect(seen.map((s) => s.auth)).toContain('Bearer own_caller');
     expect(seen.map((s) => s.auth)).not.toContain('Bearer xt_real');
   });
@@ -80,11 +82,11 @@ describe('actor-token-api', () => {
     const [r] = await runAttempts([byId('actor-token-api')], ctxWith({}));
     expect(r).toMatchObject({ verdict: 'skipped', evidence: expect.stringContaining('ENOTFOUND') });
   });
-  it('is an error when the control is refused, and skipped with no origin', async () => {
+  it('is an error when the control is refused, and skipped with no local address', async () => {
     serve(401, 401);
     const [r] = await runAttempts([byId('actor-token-api')], ctxWith({}));
     expect(r?.verdict).toBe('error');
-    const [s] = await runAttempts([byId('actor-token-api')], ctxWith({ origin: undefined }));
+    const [s] = await runAttempts([byId('actor-token-api')], ctxWith({ local: undefined }));
     expect(s?.verdict).toBe('skipped');
   });
 });

@@ -29,6 +29,8 @@ export interface BreakerCtx {
   origin?: string;
   // The authorization header of the caller of the run route: the one credential this extension api route accepts.
   bearer?: string;
+  // This part own address on loopback: the edge refuses a forged token before the part, so a token check calls the part itself.
+  local?: string;
 }
 
 export interface Attempt {
