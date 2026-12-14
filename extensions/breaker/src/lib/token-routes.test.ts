@@ -49,6 +49,22 @@ describe('actor-token-api', () => {
     const [r] = await runAttempts([byId('actor-token-api')], ctxWith({}));
     expect(r?.verdict).toBe('captured');
   });
+  it('is an error or skipped for a bad control, and an error for a forged 404', async () => {
+    serve(500, 401);
+    expect((await runAttempts([byId('actor-token-api')], ctxWith({})))[0]?.verdict).toBe('error');
+    serve(404, 404);
+    expect((await runAttempts([byId('actor-token-api')], ctxWith({})))[0]?.verdict).toBe('skipped');
+    serve(400, 404);
+    expect((await runAttempts([byId('actor-token-api')], ctxWith({})))[0]?.verdict).toBe('error');
+  });
+  it('is skipped with the code when the edge is not reachable', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Promise.reject(new TypeError('x', { cause: { code: 'ENOTFOUND' } })))
+    );
+    const [r] = await runAttempts([byId('actor-token-api')], ctxWith({}));
+    expect(r).toMatchObject({ verdict: 'skipped', evidence: expect.stringContaining('ENOTFOUND') });
+  });
   it('is an error when the control is refused, and skipped with no origin', async () => {
     serve(401, 401);
     const [r] = await runAttempts([byId('actor-token-api')], ctxWith({}));

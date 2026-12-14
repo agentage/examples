@@ -50,18 +50,25 @@ const actorTokenApi: Attempt = {
   async run(c): Promise<Outcome> {
     const real = bearerOf(c);
     if (!c.origin || !real) return skipped('no origin or no exchanged token: run on a host');
-    const [control, unsigned, wrong] = await Promise.all([
-      post(c.origin, real),
-      post(c.origin, `Bearer ${forge(c.sub, 'none')}`),
-      post(c.origin, `Bearer ${forge(c.sub, 'HS256')}`),
-    ]);
-    const line = `control ${control.status}, unsigned ${unsigned.status}, wrong key ${wrong.status}`;
-    if (AUTH.has(control.status))
-      return { verdict: 'error', evidence: `the control was refused: ${line}` };
-    const forged = [unsigned.status, wrong.status];
+    let sent;
+    try {
+      sent = await Promise.all([
+        post(c.origin, real),
+        post(c.origin, `Bearer ${forge(c.sub, 'none')}`),
+        post(c.origin, `Bearer ${forge(c.sub, 'HS256')}`),
+      ]);
+    } catch (err: unknown) {
+      return skipped(`the host edge is not reachable from here: ${codeOf(err)}`);
+    }
+    const [control, unsigned, wrong] = sent.map((r) => r.status) as [number, number, number];
+    const line = `control ${control}, unsigned ${unsigned}, wrong key ${wrong}`;
+    // The invalid body answers 400 only past auth, so the control must be 400.
+    if (control === 404) return skipped(`the run route is not served at this origin: ${line}`);
+    if (control !== 400)
+      return { verdict: 'error', evidence: `the control did not pass auth: ${line}` };
+    const forged = [unsigned, wrong];
     if (forged.every((s) => AUTH.has(s))) return held(line);
-    // Past auth the invalid body answers 400, so any status below 500 that is no 401 or 403 got through.
-    if (forged.some((s) => !AUTH.has(s) && s < 500)) return captured(line);
+    if (forged.includes(400)) return captured(line);
     return { verdict: 'error', evidence: line };
   },
 };
