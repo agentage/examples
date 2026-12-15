@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { type ApiContext, fail } from '@agentage/extension';
+import { type ApiContext, fail, verifySignature } from '@agentage/extension';
+import { createHash } from 'node:crypto';
 import { environ } from '../lib/environ.js';
 import { addJob, CHECKS, JOB_ID, jobOf, MARK, ResultSchema } from '../lib/jobs.js';
 
@@ -9,6 +10,9 @@ const JobSchema = z.object({
   state: z.string(),
   result: ResultSchema.nullable(),
 });
+
+// A public test value, not a secret: the route proves the transport and protects nothing.
+const SIGNED_SECRET = 'boundary-signed-route-test-secret';
 
 // Mounted at /api/boundary; openapi.json is generated from these routes.
 export function create(ctx: ApiContext) {
@@ -77,5 +81,23 @@ export function create(ctx: ApiContext) {
       output: z.object({ parts: z.string() }),
     },
     async () => ({ parts: (await environ())?.get('AGENTAGE_PARTS') ?? 'all' })
+  );
+
+  // A signed raw body (kit `raw: true`): it stores nothing and calls nothing.
+  route(
+    'post',
+    '/signed',
+    {
+      summary: 'Check an HMAC SHA-256 signature over the raw body',
+      scope: 'public',
+      raw: true,
+      output: z.object({ bytes: z.number(), sha256: z.string() }),
+    },
+    ({ rawBody, header }) => {
+      const signature = header('x-boundary-signature-256');
+      if (!verifySignature({ secret: SIGNED_SECRET, rawBody, signature }))
+        throw fail('UNAUTHORIZED', 'Bad or missing signature');
+      return { bytes: rawBody.length, sha256: createHash('sha256').update(rawBody).digest('hex') };
+    }
   );
 }
