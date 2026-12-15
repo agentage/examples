@@ -80,7 +80,7 @@
     "prepublishOnly": "npm run verify"
   },
   "dependencies": {
-    "@agentage/extension": "^0.30.5",
+    "@agentage/extension": "^0.30.7",
     "express": "^5.1.0",
     "zod": "^4.2.0"
   },
