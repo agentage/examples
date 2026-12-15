@@ -436,6 +436,17 @@
       "post": {
         "summary": "Check an HMAC SHA-256 signature over the raw body",
         "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "the envelope",
