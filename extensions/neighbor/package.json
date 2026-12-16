@@ -2,7 +2,7 @@
   "name": "@agentage/extension-neighbor",
   "version": "0.1.0",
   "private": true,
-  "description": "The neighbor extension: owns shared settings, secrets and SQLite databases for the D125 local proof",
+  "description": "Test extension of the shared settings, secrets and SQLite databases (D125): it owns what others may use; it is never released.",
   "type": "module",
   "license": "MIT",
   "repository": {

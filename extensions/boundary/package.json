@@ -2,7 +2,7 @@
   "name": "@agentage/extension-boundary",
   "version": "0.1.2",
   "private": true,
-  "description": "A test extension of the worker boundary: its own worker runs checks of egress, disk, process and memory limits and of runAs, and reports a code for each. Install on a test host only.",
+  "description": "Test extension of the worker boundary; its worker checks the egress, disk, process and memory limits and runAs, and reports a code for each; test hosts only.",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -23,6 +23,7 @@
   },
   "agentage": {
     "id": "boundary",
+    "icon": "fence",
     "parts": {
       "api": true,
       "worker": {
