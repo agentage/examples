@@ -2,7 +2,7 @@
   "name": "@agentage/extension-fixture",
   "version": "0.2.21",
   "private": true,
-  "description": "Test fixture for the agentage e2e gate: three parts (pages, api, app); to start an extension use agentage extension create",
+  "description": "Test extension of the release loop and the e2e gates; it has three parts (pages, api, app) and is not a starting point.",
   "type": "module",
   "license": "MIT",
   "repository": {

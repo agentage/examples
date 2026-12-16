@@ -2,7 +2,7 @@
   "name": "@agentage/extension-breaker",
   "version": "0.1.2",
   "private": true,
-  "description": "A security test extension: a hostile unit that tries to reach another user or extension data through and around ctx.db(); it must capture only a control flag. Never leave it installed.",
+  "description": "Security test extension that tries to reach another user's or extension's data through ctx.db() and must capture only a control flag; test hosts only, never leave it installed.",
   "type": "module",
   "license": "MIT",
   "repository": {
