@@ -19,9 +19,8 @@
 name, then the reason. A line with a name and no reason fails the run (`FAIL release-hold: line N names <id> without a reason`); `#` lines and blank lines are fine. The release step drops a held folder from its checkout and prints
 `AMBER <name>: not released: <reason>`. Remove the line to release the folder with the next merge.
 
-- `neighbor` and `visitor` are held for good: they are the D125 proof, and no host lists them.
-  CI runs the `verify` and `check` of both, and the docker gate of `neighbor` (it declares
-  `databases` and no `uses`). `visitor` declares `uses`, so it is local-only in CI.
+- `neighbor` is held for good: it is the D125 proof, and no host lists it.
+  CI runs its `verify` and `check` and its docker gate (it declares `databases` and no `uses`).
 - `breaker` is a security test tool. Its attempt suite is complete and its line is dropped, so a merge
   now releases it (a private package: the record and the images, never npm). A host installs it for one
   run, reads the report, then removes it.
