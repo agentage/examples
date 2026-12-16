@@ -11,4 +11,3 @@ a folder local-only.
 - `src/agentage-env.d.ts` and `neighbor.mcpc.json` are generated (`npm run types`,
   `npx agentage extension check --write`): never edit them by hand.
 - Code reads declared keys through the typed accessors, with no casts.
-- The real proof: `scripts/shared-proof.sh <agentage cli> <node>` at the repo root.

@@ -1,10 +1,10 @@
 # neighbor
 
 The owner side of the D125 proof: an extension that shares a setting, a secret and two SQLite
-databases with the `visitor` extension. It declares `databases` and no `uses`, so CI runs its docker
+databases. It declares `databases` and no `uses`, so CI runs its docker
 gate: `up --docker` with an `off` value for each of its two secrets, then the gate with its floor
 and its e2e row. Only its release is held: no estate row and no release (`.github/release-hold`).
-Only `uses` makes a folder local-only (`visitor`).
+Only `uses` makes a folder local-only.
 
 ## What it proves
 
@@ -32,5 +32,4 @@ npm run verify                    # types --check, lint, format, tests, build (t
 npx agentage extension check
 ```
 
-`npm run build` writes `src/agentage-env.d.ts` with `agentage-extension types`; commit it. The
-proof on a real daemon is `scripts/shared-proof.sh` at the repo root.
+`npm run build` writes `src/agentage-env.d.ts` with `agentage-extension types`; commit it.
