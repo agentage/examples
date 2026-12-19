@@ -2,7 +2,7 @@
 
 ![examples: an extension in extensions/<id>, a merge to master releases <id>@version, the estate runs the images](https://github.com/agentage/examples/raw/master/docs/banner.svg)
 
-Five small agentage extensions that show how an extension is built and released. Use them to learn the shape, or copy one to start your own.
+Five small agentage extensions that show how an extension is built and released. Use them to learn the shape of an extension, or copy one to start your own.
 
 ## Quick start
 
