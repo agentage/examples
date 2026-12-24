@@ -48,7 +48,9 @@ npx agentage extension check      # the kit's check rules
 
 CI runs `verify`, `check`, `agentage extension up --docker` and the e2e tests for each folder that a change touches. A change outside `extensions/` tests all folders. The job `ci-required` is green when all of them pass. A pull request is tested against the agentage/e2e branch of the same name when it exists, else the repo variable `E2E_REF`, else master.
 
-To add an extension, run `npx @agentage/cli@latest extension create <id> <parts> --blank --no-install --into extensions`. Then make the three root edits that the cli prints: a floor for the id in the `MIN_EXECUTED` map of `.github/workflows/ci.yml`, a row in `agentage/e2e` `extensions.json`, and a row in the table above. After a new folder, or a change of a manifest or a contract, run `node .github/scripts/extensions-reference.mjs`.
+To add an extension, run `npx @agentage/cli@latest extension create <id> <parts> --blank --no-install --into extensions`. Then make the three root edits that the cli prints: a floor for the id in the `MIN_EXECUTED` map of `.github/workflows/ci.yml`, a row in `agentage/e2e` `extensions.json`, and a row in the table above.
+
+After a new folder, or a change of a manifest or a contract, run `node .github/scripts/extensions-reference.mjs`.
 
 The full steps are on the [build page](https://github.com/agentage/kit/blob/master/docs/build-an-extension.md).
 
