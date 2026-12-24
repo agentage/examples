@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// --check: the extension folders pin one version each; name=version: bumps every folder at once.
+// --check: the extension folders pin and lock one version each; name=version: bumps every folder at once.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PACKAGES = ['@agentage/extension', '@agentage/cli', '@agentage/components'];
-// web/extensions/components is the docs site of the library and shows a newer one, on purpose.
+// The folder extensions/components of repo web is the docs site of the library and shows a newer one, on purpose.
 const APART = { components: '@agentage/components' };
 const FIELDS = ['dependencies', 'devDependencies'];
 const read = (file) => JSON.parse(readFileSync(file, 'utf8'));
@@ -17,24 +17,40 @@ const versionOf = (range) => range.replace(/^\D+/, '');
 const foldersOf = (root) =>
   readdirSync(join(root, 'extensions'))
     .map((id) => join(root, 'extensions', id))
-    .filter((dir) => existsSync(join(dir, 'package.json')));
+    .filter((dir) => existsSync(join(dir, 'package.json')))
+    .sort();
 
-const pinsOf = (root, name) =>
-  foldersOf(root)
-    .filter((dir) => APART[basename(dir)] !== name)
-    .flatMap((dir) => {
-      const pkg = read(join(dir, 'package.json'));
-      const range = FIELDS.map((field) => pkg[field]?.[name]).find(Boolean);
-      return range ? [{ folder: basename(dir), version: versionOf(range) }] : [];
-    });
+const lockedOf = (dir, name) => {
+  const file = join(dir, 'package-lock.json');
+  return existsSync(file) ? read(file).packages?.[`node_modules/${name}`]?.version : undefined;
+};
+const declaredOf = (dir, name) => {
+  const pkg = read(join(dir, 'package.json'));
+  const range = FIELDS.map((field) => pkg[field]?.[name]).find(Boolean);
+  return range && versionOf(range);
+};
+const engineOf = (dir) => read(join(dir, 'package.json')).engines?.agentage;
 
-export const check = (root) =>
-  PACKAGES.flatMap((name) => {
-    const pins = pinsOf(root, name);
-    if (new Set(pins.map((p) => p.version)).size < 2) return [];
-    const list = pins.map((p) => `${p.folder} ${p.version}`).join(', ');
-    return [`${name} differs: ${list}`];
+const differs = (what, folders, valueOf) => {
+  const found = folders.flatMap((dir) => {
+    const value = valueOf(dir);
+    return value ? [{ folder: basename(dir), value }] : [];
   });
+  if (new Set(found.map((f) => f.value)).size < 2) return [];
+  return [`${what} differs: ${found.map((f) => `${f.folder} ${f.value}`).join(', ')}`];
+};
+
+// Folder against folder only, so one Dependabot pull request for all folders stays green.
+export const check = (root) => [
+  ...PACKAGES.flatMap((name) => {
+    const folders = foldersOf(root).filter((dir) => APART[basename(dir)] !== name);
+    return [
+      ...differs(name, folders, (dir) => declaredOf(dir, name)),
+      ...differs(`lock of ${name}`, folders, (dir) => declaredOf(dir, name) && lockedOf(dir, name)),
+    ];
+  }),
+  ...differs('engines.agentage', foldersOf(root), engineOf),
+];
 
 const bumpFolder = (dir, wanted) => {
   const file = join(dir, 'package.json');
@@ -69,10 +85,16 @@ export const wantedOf = (args) =>
     })
   );
 
-export const bump = (root, wanted, lock = install) =>
-  foldersOf(root)
-    .filter((dir) => bumpFolder(dir, wanted))
-    .forEach(lock);
+const staleLock = (dir, wanted) =>
+  Object.entries(wanted).some(
+    ([name, version]) =>
+      APART[basename(dir)] !== name && declaredOf(dir, name) && lockedOf(dir, name) !== version
+  );
+
+export const bump = (root, wanted, lock = install) => {
+  for (const dir of foldersOf(root))
+    if (bumpFolder(dir, wanted) || staleLock(dir, wanted)) lock(dir);
+};
 
 const main = (args) => {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
