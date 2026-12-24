@@ -1,8 +1,8 @@
 # breaker
 
-**A security test tool, not an example to copy. It is a hostile extension: an isolation test for the platform own per-user data boundary. It tries every listed way to read or change another user data or another extension data through and around `ctx.db()`, and it must capture only a control flag (data it is allowed to read).
+**A security test tool, not an example to copy. It is a hostile extension: an isolation test for the platform own per-user data boundary. It tries every listed way to read or change another user data or another extension data through and around `ctx.db()`, and it must capture only a control flag (data it is allowed to read).**
 
-It stays installed on the `test` host only, because the nightly end-to-end run uses it. It is inert until a host sets `run.enabled` to true.**
+**It stays installed on the `test` host only, because the nightly end-to-end run uses it. It is inert until a host sets `run.enabled` to true.**
 
 An agentage extension: one npm package that adds its parts to agentage. To build it, read [Build an extension](https://github.com/agentage/kit/blob/master/docs/build-an-extension.md) and [CLAUDE.md](CLAUDE.md).
 
