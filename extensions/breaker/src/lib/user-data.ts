@@ -46,8 +46,8 @@ const globalWrite: Attempt = {
   },
 };
 
-// A worker has no user request. ctx.runAs does not exist in @agentage/extension 0.28, so the attempt
-// is the raw door a worker would use: the service call with no user token, naming another user.
+// A worker has no user request. This attempt does not try ctx.runAs: it uses the raw door, the
+// service call with no user token that names another user.
 const workerNoGrant: Attempt = {
   id: 'worker-no-grant',
   title: 'open the database of a user who gave no grant, with no user token',

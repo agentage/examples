@@ -19,7 +19,7 @@
   },
   "engines": {
     "node": ">=22",
-    "agentage": "^0.28"
+    "agentage": "^0.30"
   },
   "agentage": {
     "id": "breaker",
@@ -71,12 +71,12 @@
     "prepublishOnly": "npm run verify"
   },
   "dependencies": {
-    "@agentage/extension": "^0.28.0",
+    "@agentage/extension": "^0.30.13",
     "express": "^5.1.0",
     "zod": "^4.2.0"
   },
   "devDependencies": {
-    "@agentage/cli": "^0.82.7",
+    "@agentage/cli": "^0.83.12",
     "@electric-sql/pglite": "0.6.1",
     "@playwright/test": "1.65.1",
     "@tailwindcss/postcss": "4.3.5",
