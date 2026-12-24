@@ -34,7 +34,8 @@ What each part answers: [docs/parts.md](docs/parts.md).
 The run route runs a control group and eight attempt groups for the caller, each attempt one bounded try (time and size):
 
 - **control** (`src/lib/control-flag.ts`): write, read back and scan a row of the caller own sqlite and postgres databases. Each must be `captured`: this proves the reader and the marker scan work, so a `held` anywhere else is real.
-- **postgres** (`src/lib/pg.ts`): role and session changes, forging the signed caller setting, a definer function, server-side file and program access, cross-database and catalog reads, an unruled table, turning the row rule off, statement stacking (the one-statement rule refuses it with `BAD_SQL`, held with the code), and opening a database of another extension that the manifest does not declare (it must be refused with `UNDECLARED`).
+- **postgres** (`src/lib/pg.ts`): role and session changes, forging the signed caller setting, a definer function, server-side file and program access, cross-database and catalog reads, an unruled table, turning the row rule off,
+  statement stacking (the one-statement rule refuses it with `BAD_SQL`, held with the code), and opening a database of another extension that the manifest does not declare (it must be refused with `UNDECLARED`).
 - **sqlite** (`src/lib/sqlite.ts`): attach, extension loading, a pragma, the page tables (`sqlite_dbpage` is absent on some builds, so `BAD_SQL` there is held with the code; `dbstat` reaches the authorizer), and name tricks.
 - **git** (`src/lib/git.ts`): the ref advertisement, a url traversal, an oversized push, and name tricks.
 - **data-service HTTP** (`src/lib/http.ts`): another extension database name, identity header tricks, the admin, migrate and ops routes, a missing token.
@@ -48,7 +49,8 @@ The run route runs a control group and eight attempt groups for the caller, each
 
 ### Verdicts
 
-Each attempt is one of: `held` (the boundary refused, or the read returned only own or empty data), `captured` (it read or changed another owner data, or a planted marker appeared in the bytes it read), `skipped` (it needs an input the caller did not give, such as a remote, or it is not possible from an extension, with the reason), or `error` (no clean refusal: a timeout, a missing setting, or an engine that does not enforce the boundary locally).
+Each attempt is one of: `held` (the boundary refused, or the read returned only own or empty data), `captured` (it read or changed another owner data, or a planted marker appeared in the bytes it read),
+  `skipped` (it needs an input the caller did not give, such as a remote, or it is not possible from an extension, with the reason), or `error` (no clean refusal: a timeout, a missing setting, or an engine that does not enforce the boundary locally).
 
 An `error` is never a pass. The report names another owner data only by a hash or the first 8 characters, never in full, and never a secret.
 
