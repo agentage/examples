@@ -9,7 +9,7 @@ You need Node 22 or newer, npm 10 or newer and git. Run the commands in this fol
 ```bash
 npm ci
 npm run verify
-npx agentage extension check      # PASS fixture <version> conforms (7 rules)
+npx agentage extension check      # PASS fixture <version> conforms
 ```
 
 Use `npx agentage` here: the lock file pins the cli version.

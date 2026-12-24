@@ -41,8 +41,8 @@ const access = (security = []) => {
 const routeRows = (openapi) =>
   Object.entries(openapi?.paths ?? {}).flatMap(([path, item]) =>
     METHODS.filter((m) => item[m]).map(
-      (m) => `| \`${m.toUpperCase()} ${path}\` | ${access(item[m].security)} |`
-    )
+      (m) => `| \`${m.toUpperCase()} ${path}\` | ${access(item[m].security ?? openapi.security)} |`,
+    ),
   );
 
 const secretNames = (secrets = []) => secrets.map((s) => (typeof s === 'string' ? s : s.name));

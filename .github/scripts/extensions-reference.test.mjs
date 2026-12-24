@@ -22,15 +22,18 @@ const fixture = () => {
     },
   });
   put(root, 'extensions/a/openapi.json', {
+    security: [{ pat: ['a:admin'] }],
     paths: {
       '/api/a': {
         get: { security: [{}, { pat: ['a:read'] }] },
         post: { security: [{ pat: ['a:write'] }] },
         delete: { security: [] },
+        put: {},
       },
     },
   });
   put(root, 'extensions/a/a.mcpc.json', { tools: [{ name: 'a_search' }] });
+  put(root, 'extensions/b/package.json', { agentage: { id: 'b', parts: { cli: true } } });
   return root;
 };
 
@@ -41,6 +44,8 @@ test('the page holds routes, scopes, tools, settings, secret names and databases
     '| `GET /api/a` | `a:read` or no token |',
     '| `POST /api/a` | `a:write` |',
     '| `DELETE /api/a` | no scope |',
+    '| `PUT /api/a` | `a:admin` |',
+    'Routes: none',
     'MCP tools: `a_search`',
     'Settings keys: `cap`',
     'Secret names: `plain`, `keyed`',

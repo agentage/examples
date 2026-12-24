@@ -1,6 +1,6 @@
 # CLAUDE.md - extensions/neighbor of agentage/examples
 
-The owner half of the D125 proof (shared settings, secrets and databases); the human guide is
+The owner half of the shared-values proof (shared settings, secrets and databases); the human guide is
 [README.md](README.md). It must never be released: keep its line in `.github/release-hold`. It
 declares `databases` and no `uses`, so CI runs its docker gate: `ci.yml` gives each declared secret
 an `off` value (`.github/scripts/secret-env.sh`) and builds the folder after `up`

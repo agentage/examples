@@ -1,6 +1,6 @@
 # neighbor
 
-The owner side of the D125 proof: an extension that shares a setting, a secret and two SQLite
+The owner side of the shared-values proof: an extension that shares a setting, a secret and two SQLite
 databases. It declares `databases` and no `uses`, so CI runs its docker
 gate: `up --docker` with an `off` value for each of its two secrets, then the gate with its floor
 and its e2e row. Only its release is held: no estate row and no release (`.github/release-hold`).

@@ -6,7 +6,9 @@ before you change it.
 
 ## Where facts live
 
-- The extensions and the layout: `README.md` "What is in this repo".
+- The extensions and the layout: `README.md` "What is in this repo"; parts and calls: `docs/architecture.md`.
+- Routes, scopes, tools, settings, secret names and databases: `docs/reference/extensions.md` (generated; CI fails when it is stale).
+- Release, pin, rollback, health, logs: `docs/operate.md`.
 - What CI runs per extension, the `MIN_EXECUTED` floors, the one required job `ci-required`:
   `.github/workflows/ci.yml`.
 - The release by merge, holds, the npm state: `docs/release.md`; proof `.github/workflows/release.yml`.
