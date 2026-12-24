@@ -54,6 +54,12 @@ jobs:
       - name: The extension folders pin the same kit, cli and components
         run: node .github/scripts/agentage-versions.mjs --check
 
+      - name: The reference check refuses a stale page
+        run: node --test .github/scripts/extensions-reference.test.mjs
+
+      - name: docs/reference/extensions.md matches the manifests and contracts
+        run: node .github/scripts/extensions-reference.mjs --check
+
   # The one required context: a called job reports as "ci / ...", so this job keeps the name.
   ci-required:
     name: ci-required
