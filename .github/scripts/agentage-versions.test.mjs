@@ -50,3 +50,23 @@ test('bump writes every folder and keeps the exception', () => {
   assert.throws(() => wantedOf(['widget=1.0.0']));
   rmSync(root, { recursive: true });
 });
+
+test('a lock or an engine that differs between folders fails', () => {
+  const root = repo({ a: kit('^1.2.3'), b: { ...kit('^1.2.3'), engines: { agentage: '^1.1' } } });
+  for (const [id, version] of Object.entries({ a: '1.2.3', b: '1.2.4' })) {
+    const lock = { packages: { [`node_modules/${KIT}`]: { version } } };
+    writeFileSync(join(root, 'extensions', id, 'package-lock.json'), JSON.stringify(lock));
+  }
+  assert.deepEqual(check(root), [
+    `lock of ${KIT} differs: a 1.2.3, b 1.2.4`,
+    'engines.agentage differs: a ^1.2, b ^1.1',
+  ]);
+  rmSync(root, { recursive: true });
+});
+
+test('wantedOf takes short and full names and refuses other forms', () => {
+  assert.deepEqual(wantedOf([`${KIT}=1.0.0`, 'cli=2.0.0']), {
+    ...{ [KIT]: '1.0.0', '@agentage/cli': '2.0.0' },
+  });
+  for (const arg of ['cli=2', 'cli', 'cli=^2.0.0']) assert.throws(() => wantedOf([arg]));
+});
