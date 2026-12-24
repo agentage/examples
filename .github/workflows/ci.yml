@@ -36,7 +36,7 @@ jobs:
       PAT_TOKEN: ${{ secrets.PAT_TOKEN }}
 
   versions:
-    name: One version for the agentage packages
+    name: The agentage packages are on one version
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -51,7 +51,7 @@ jobs:
       - name: The check refuses a difference
         run: node --test .github/scripts/agentage-versions.test.mjs
 
-      - name: Every package and lock has the versions of .github/agentage-versions.json
+      - name: The extension folders pin the same kit, cli and components
         run: node .github/scripts/agentage-versions.mjs --check
 
   # The one required context: a called job reports as "ci / ...", so this job keeps the name.

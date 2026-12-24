@@ -47,7 +47,7 @@ Read the file named here before you read `src/`.
   keep a trace and fails a test that passed on it (`failOnFlakyTests`); a test that needs
   the store boots it in `beforeAll` (PGlite's first use is a WASM boot), never inside a test's 5 s.
 - `@agentage/cli` is a devDependency: CI runs `node_modules/.bin/agentage`, so its cli and kit tool
-  are this lockfile's (`.github/agentage-versions.json` sets them). The release runs the cli pinned in the root
+  are this lockfile's (the same in every folder, the repo `CLAUDE.md`). The release runs the cli pinned in the root
   `release.yml`; the images install this folder's lockfile
 - to try an unreleased kit or widget: `npm pack` them from agentage/kit into `.kit/`
   (ignored) and `npm install ./.kit/*.tgz`, as the kit CI does; never commit a tarball or a
