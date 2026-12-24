@@ -20,6 +20,7 @@ before you change it.
   the folder.
 - Never bump a version and never push a tag: a merge to master releases each changed folder with a
   date version `YYYY.MDD.N` and the tag `<id>@<version>`. A released version never changes.
+- Versions of `@agentage/extension`, `cli` and `components`: `.github/agentage-versions.json`. Change it, then run `node .github/scripts/agentage-versions.mjs` (writes every package and lock). CI fails on a difference, so a Dependabot bump of these three needs the file too.
 - A new extension folder: see `README.md` "How to work on it". It needs a `MIN_EXECUTED` floor and a row in agentage/e2e.
   Exception: a local-only folder (it declares `uses`) has neither and a line in `.github/release-hold`;
   `ci.yml` keeps it out of the `local` job. A folder that declares `databases` and no `uses` keeps

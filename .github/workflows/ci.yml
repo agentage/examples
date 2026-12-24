@@ -35,10 +35,29 @@ jobs:
     secrets:
       PAT_TOKEN: ${{ secrets.PAT_TOKEN }}
 
+  versions:
+    name: One version for the agentage packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: The check refuses a difference
+        run: node --test .github/scripts/agentage-versions.test.mjs
+
+      - name: Every package and lock has the versions of .github/agentage-versions.json
+        run: node .github/scripts/agentage-versions.mjs --check
+
   # The one required context: a called job reports as "ci / ...", so this job keeps the name.
   ci-required:
     name: ci-required
-    needs: ci
+    needs: [ci, versions]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -46,4 +65,5 @@ jobs:
       - name: The called CI passed
         env:
           RESULT: ${{ needs.ci.result }}
-        run: test "$RESULT" = success
+          VERSIONS: ${{ needs.versions.result }}
+        run: test "$RESULT" = success && test "$VERSIONS" = success
