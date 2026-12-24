@@ -1,53 +1,56 @@
 #!/usr/bin/env node
-// Writes .github/agentage-versions.json into every extension package and lock; --check only compares.
+// --check: the extension folders pin one version each; name=version: bumps every folder at once.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+const PACKAGES = ['@agentage/extension', '@agentage/cli', '@agentage/components'];
+// web/extensions/components is the docs site of the library and shows a newer one, on purpose.
+const APART = { components: '@agentage/components' };
 const FIELDS = ['dependencies', 'devDependencies'];
-// "folders" holds what one folder pins differently, on purpose.
-const wantedOf = (root, dir) => {
-  const { folders = {}, ...all } = read(join(root, '.github/agentage-versions.json'));
-  return { ...all, ...folders[basename(dir)] };
-};
 const read = (file) => JSON.parse(readFileSync(file, 'utf8'));
-// The range mark of the old pin stays; "$name" overrides have no digits and are left alone.
+// The range mark of the old pin stays.
 const pin = (old, version) => old.replace(/\d.*$/, version);
-const engineOf = (version) => `^${version.split('.').slice(0, 2).join('.')}`;
-
-const pinDependencies = (pkg, versions) => {
-  const wrong = [];
-  for (const field of FIELDS)
-    for (const [name, version] of Object.entries(versions)) {
-      const old = pkg[field]?.[name];
-      if (old === undefined || pin(old, version) === old) continue;
-      wrong.push(`${name} ${old}, not ${version}`);
-      pkg[field][name] = pin(old, version);
-    }
-  return wrong;
-};
-
-const pinEngine = (pkg, versions) => {
-  const old = pkg.engines?.agentage;
-  const next = engineOf(versions['@agentage/extension']);
-  if (!old || old === next) return [];
-  pkg.engines.agentage = next;
-  return [`engines.agentage ${old}, not ${next}`];
-};
-
-const staleLock = (dir, pkg, versions) => {
-  const { packages = {} } = read(join(dir, 'package-lock.json'));
-  return Object.entries(versions)
-    .filter(([name]) => FIELDS.some((field) => pkg[field]?.[name] !== undefined))
-    .filter(([name, version]) => packages[`node_modules/${name}`]?.version !== version)
-    .map(([name, version]) => `lock of ${name} is not ${version}`);
-};
+const versionOf = (range) => range.replace(/^\D+/, '');
 
 const foldersOf = (root) =>
   readdirSync(join(root, 'extensions'))
     .map((id) => join(root, 'extensions', id))
     .filter((dir) => existsSync(join(dir, 'package.json')));
+
+const pinsOf = (root, name) =>
+  foldersOf(root)
+    .filter((dir) => APART[basename(dir)] !== name)
+    .flatMap((dir) => {
+      const pkg = read(join(dir, 'package.json'));
+      const range = FIELDS.map((field) => pkg[field]?.[name]).find(Boolean);
+      return range ? [{ folder: basename(dir), version: versionOf(range) }] : [];
+    });
+
+export const check = (root) =>
+  PACKAGES.flatMap((name) => {
+    const pins = pinsOf(root, name);
+    if (new Set(pins.map((p) => p.version)).size < 2) return [];
+    const list = pins.map((p) => `${p.folder} ${p.version}`).join(', ');
+    return [`${name} differs: ${list}`];
+  });
+
+const bumpFolder = (dir, wanted) => {
+  const file = join(dir, 'package.json');
+  const pkg = read(file);
+  const before = JSON.stringify(pkg);
+  for (const [name, version] of Object.entries(wanted)) {
+    if (APART[basename(dir)] === name) continue;
+    for (const field of FIELDS)
+      if (pkg[field]?.[name]) pkg[field][name] = pin(pkg[field][name], version);
+    if (name === '@agentage/extension' && pkg.engines?.agentage)
+      pkg.engines.agentage = `^${version.split('.').slice(0, 2).join('.')}`;
+  }
+  if (JSON.stringify(pkg) === before) return false;
+  writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`);
+  return true;
+};
 
 const install = (dir) =>
   execFileSync('npm', ['install', '--package-lock-only', '--ignore-scripts', '--no-audit'], {
@@ -55,35 +58,30 @@ const install = (dir) =>
     stdio: 'inherit',
   });
 
-const sync = (dir, versions) => {
-  const file = join(dir, 'package.json');
-  const pkg = read(file);
-  const changed = [...pinDependencies(pkg, versions), ...pinEngine(pkg, versions)];
-  if (changed.length) writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`);
-  if (changed.length || staleLock(dir, pkg, versions).length) install(dir);
-};
+// "extension=0.30.14" or "@agentage/extension=0.30.14".
+export const wantedOf = (args) =>
+  Object.fromEntries(
+    args.map((arg) => {
+      const [, short, version] = /^(?:@agentage\/)?([a-z]+)=(\d+\.\d+\.\d+)$/.exec(arg) ?? [];
+      const name = `@agentage/${short}`;
+      if (!PACKAGES.includes(name)) throw new Error(`not name=x.y.z of ${PACKAGES}: ${arg}`);
+      return [name, version];
+    })
+  );
 
-export const check = (root) => {
-  return foldersOf(root).flatMap((dir) => {
-    const versions = wantedOf(root, dir);
-    const pkg = read(join(dir, 'package.json'));
-    const wrong = [
-      ...pinDependencies(structuredClone(pkg), versions),
-      ...pinEngine(structuredClone(pkg), versions),
-      ...staleLock(dir, pkg, versions),
-    ];
-    return wrong.map((line) => `${dir.slice(root.length + 1)}: ${line}`);
-  });
-};
+export const bump = (root, wanted, lock = install) =>
+  foldersOf(root)
+    .filter((dir) => bumpFolder(dir, wanted))
+    .forEach(lock);
 
-const main = () => {
+const main = (args) => {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-  if (!process.argv.includes('--check')) {
-    foldersOf(root).forEach((dir) => sync(dir, wantedOf(root, dir)));
-  }
+  const names = args.filter((arg) => arg !== '--check');
+  if (!args.length) throw new Error('give --check or name=x.y.z');
+  bump(root, wantedOf(names));
   const wrong = check(root);
   wrong.forEach((line) => console.error(line));
   process.exitCode = wrong.length ? 1 : 0;
 };
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(2));
