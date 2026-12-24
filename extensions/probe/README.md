@@ -9,7 +9,7 @@ You need Node 22 or newer, npm 10 or newer and git. Run the commands in this fol
 ```bash
 npm ci
 npm run verify
-npx agentage extension check      # PASS probe <version> conforms (7 rules)
+npx agentage extension check      # PASS probe <version> conforms
 ```
 
 Use `npx agentage` here: the lock file pins the cli version.
@@ -29,21 +29,33 @@ Each part is one folder that does one job and exports `create(ctx)`. The ui part
 | cli    | `src/cli`               | `agentage ping [msg]`                                                                 |
 | app    | `src/app`               | the shell page `/probe`                                                               |
 
-Details of each part: [docs/parts.md](docs/parts.md).
+All routes and scopes: [extensions reference](../../docs/reference/extensions.md#probe). Details of each part: [docs/parts.md](docs/parts.md).
+
+The setting `mcp.listing` says who may list the MCP tools. `open` (the default) lists them with no token. `token` asks for a token.
 
 ## The `lite` database
 
-`lite` is a SQLite database with one file for each user, declared under `agentage.databases` with its schema in `migrations/sqlite/lite/`. Locally the host applies the schema when it opens the file of a user. In the cloud the migrate job stores the files in the data service, and a user's file runs them when it opens next. That needs kit 0.27.0 in the lock: with an older kit no file reaches the data service, and each call is `BAD_SQL`. The store entry never applies them. The code reaches the database through `ctx.db('lite')` and names no user: the host opens the file of the caller. The api part serves `POST /api/probe/lite/entries`, `GET /api/probe/lite/entries` and `GET /api/probe/lite/whoami`. A failed call answers `503 UNAVAILABLE` with `Retry-After` when it did not run (the data service cannot be reached, the database is locked), and `500 INTERNAL` with the message of the kit for every other failure: a fault of the package (a missing table, bad SQL), or a timeout. A timeout carries no `Retry-After`: its answer does not tell if a write landed. A message of SQLite holds no value of a parameter.
+`lite` is a SQLite database with one file for each user, declared under `agentage.databases` with its schema in `migrations/sqlite/lite/`. Locally the host applies the schema when it opens the file of a user. In the cloud the migrate job stores the files in the data service, and a user's file runs them when it opens next.
+
+That needs kit 0.27.0 in the lock: with an older kit no file reaches the data service, and each call is `BAD_SQL`. The store entry never applies them. The code reaches the database through `ctx.db('lite')` and names no user: the host opens the file of the caller.
+
+The api part serves `POST /api/probe/lite/entries`, `GET /api/probe/lite/entries` and `GET /api/probe/lite/whoami`.
+
+A failed call answers `503 UNAVAILABLE` with `Retry-After` when it did not run (the data service cannot be reached, the database is locked), and `500 INTERNAL` with the message of the kit for every other failure: a fault of the package (a missing table, bad SQL), or a timeout. A timeout carries no `Retry-After`: its answer does not tell if a write landed.
+
+A message of SQLite holds no value of a parameter.
 
 ## The `pg` database
 
-`pg` is a postgres database with its own rows for each user, declared under `agentage.databases` with its schema in `migrations/postgres/pg/`. The kit adds the `owner` column and the row rule to each table, so no query names a user. The api part serves `POST /api/probe/pg/notes`, `GET /api/probe/pg/notes` and `DELETE /api/probe/pg/notes/:id`. A host whose data service does not list `pg` answers `503 UNAVAILABLE` on these routes; the start and `/health` are not affected. Other failures answer as for `lite`.
+`pg` is a postgres database with its own rows for each user, declared under `agentage.databases` with its schema in `migrations/postgres/pg/`. The kit adds the `owner` column and the row rule to each table, so no query names a user. The api part serves `POST /api/probe/pg/notes`, `GET /api/probe/pg/notes` and `DELETE /api/probe/pg/notes/:id`.
+
+A host whose data service does not list `pg` answers `503 UNAVAILABLE` on these routes; the start and `/health` are not affected. Other failures answer as for `lite`.
 
 ## Checks
 
 ```bash
 npm run verify                     # type-check, lint, format, tests with coverage, build
-npx agentage extension check       # the kit's seven rules
+npx agentage extension check       # the kit's check rules
 npx agentage extension up --docker # needs Docker; each part's /health is asserted
 npm run test:e2e                   # needs Chromium: npx playwright install chromium
 ```

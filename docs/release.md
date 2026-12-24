@@ -1,7 +1,7 @@
 # Release by merge
 
 `.github/workflows/release.yml` runs on each push to master, in the concurrency group `release`
-(one run at a time, none cancelled). It runs the cli at the version in `release.yml`, with
+(one run at a time, none cancelled). It runs the cli of the lock files of the folders (the highest version), with
 `agentage extension release --changed`. The cli reference (`docs/reference.md` of agentage/cli,
 "extension release") has every step and refusal.
 
@@ -11,7 +11,7 @@
   table (`released`, `failed`, `refused`, `unchanged`) and is red when any failed.
 - A released version never changes. A fix is a new merge, so a new `N`.
 - Preview what a merge would release, from a clone whose `origin/master` holds the commit:
-  `GITHUB_REPOSITORY=agentage/examples npx -y @agentage/cli@<the version in release.yml> extension release --changed --dry-run`.
+  `GITHUB_REPOSITORY=agentage/examples npx -y @agentage/cli@<the version in the lock files> extension release --changed --dry-run`.
 
 ## Holds
 
@@ -19,11 +19,10 @@
 name, then the reason. A line with a name and no reason fails the run (`FAIL release-hold: line N names <id> without a reason`); `#` lines and blank lines are fine. The release step drops a held folder from its checkout and prints
 `AMBER <name>: not released: <reason>`. Remove the line to release the folder with the next merge.
 
-- `neighbor` is held for good: it is the D125 proof, and no host lists it.
+- `neighbor` is held for good: it proves shared settings, secrets and databases, and no host lists it.
   CI runs its `verify` and `check` and its docker gate (it declares `databases` and no `uses`).
-- `breaker` is a security test tool. Its attempt suite is complete and its line is dropped, so a merge
-  now releases it (a private package: the record and the images, never npm). A host installs it for one
-  run, reads the report, then removes it.
+- `breaker` is a security test tool and has no hold: a merge releases it (a private package: the record
+  and the images, never npm). Only the `test` host installs it: see its README.
 
 ## npm
 

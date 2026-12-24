@@ -12,7 +12,7 @@ You need Node 22 or newer, npm 10 or newer and git.
 git clone https://github.com/agentage/examples && cd examples/extensions/probe
 npm ci
 npm run verify
-npx agentage extension check      # PASS probe <version> conforms (7 rules)
+npx agentage extension check      # PASS probe <version> conforms
 ```
 
 ## What is in this repo
@@ -21,15 +21,17 @@ npx agentage extension check      # PASS probe <version> conforms (7 rules)
 | -------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------- |
 | [`extensions/probe`](extensions/probe)       | `probe`    | one of every part kind: pages, ui, api, mcp, worker, store, cli, app                        |
 | [`extensions/fixture`](extensions/fixture)   | `fixture`  | three parts (pages, api, app): the test extension of the release loop                       |
-| [`extensions/neighbor`](extensions/neighbor) | `neighbor` | shares a setting, a secret and SQLite databases (D125); never released                      |
-| [`extensions/breaker`](extensions/breaker)   | `breaker`  | a security test tool: tries to reach another user or extension data through `ctx.db()`; must capture only a control flag. Never leave it installed |
+| [`extensions/neighbor`](extensions/neighbor) | `neighbor` | shares a setting, a secret and SQLite databases; never released                      |
+| [`extensions/breaker`](extensions/breaker)   | `breaker`  | a security test tool: tries to reach another user or extension data through `ctx.db()`; must capture only a control flag. Installed on the `test` host only |
 | [`extensions/boundary`](extensions/boundary) | `boundary` | a test tool of the own worker boundary: egress, work folder, limits and `runAs` checks on request; test host only |
+
+Parts and calls: [docs/architecture.md](docs/architecture.md). Routes, tools and settings: [docs/reference/extensions.md](docs/reference/extensions.md). Release, rollback and logs: [docs/operate.md](docs/operate.md).
 
 Each folder is a whole npm package with its own `package.json` and lock file. There are no npm workspaces. Each folder README says how to run it.
 
 `neighbor` declares databases and no `uses`: CI also runs its docker gate, and it is never released (`.github/release-hold`). It declares two secrets; CI gives each an `off` value (`.github/scripts/secret-env.sh`).
 
-`breaker` declares databases and no `uses`: CI also runs its docker gate, and it is released (no line in `.github/release-hold`). It is off by default on a host. It is a security test tool and must never stay installed.
+`breaker` declares databases and no `uses`: CI also runs its docker gate, and it is released (no line in `.github/release-hold`). It is inert until a host sets `run.enabled`. It stays installed on the `test` host, with `run.enabled` true, because the nightly end-to-end run uses it. Install it on no other host.
 
 `boundary` declares databases and no `uses`: CI runs its docker gate, and it is released. Its own worker checks run live on the test host only.
 
@@ -41,12 +43,14 @@ Work inside one extension folder:
 cd extensions/<id>
 npm ci
 npm run verify                    # type-check, lint, format, tests with coverage, build
-npx agentage extension check      # the kit's seven rules
+npx agentage extension check      # the kit's check rules
 ```
 
 CI runs `verify`, `check`, `agentage extension up --docker` and the e2e tests for each folder that a change touches. A change outside `extensions/` tests all folders. The job `ci-required` is green when all of them pass. A pull request is tested against the agentage/e2e branch of the same name when it exists, else the repo variable `E2E_REF`, else master.
 
-To add an extension, run `npx @agentage/cli@latest extension create <id> <parts> --blank --no-install --into extensions`. Then make the three root edits that the cli prints: a floor for the id in the `MIN_EXECUTED` map of `.github/workflows/ci.yml`, a row in `agentage/e2e` `extensions.json`, and a row in the table above. The full steps are on the [build page](https://github.com/agentage/kit/blob/master/docs/build-an-extension.md).
+To add an extension, run `npx @agentage/cli@latest extension create <id> <parts> --blank --no-install --into extensions`. Then make the three root edits that the cli prints: a floor for the id in the `MIN_EXECUTED` map of `.github/workflows/ci.yml`, a row in `agentage/e2e` `extensions.json`, and a row in the table above.
+
+The full steps are on the [build page](https://github.com/agentage/kit/blob/master/docs/build-an-extension.md).
 
 ## How a change is released
 

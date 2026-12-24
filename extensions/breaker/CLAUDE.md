@@ -14,7 +14,7 @@ npm run verify                  # PASS breaker <version>; formats, fixes lint, w
 - An evidence line never holds another user data in full (a hash or the first 8 characters, through `hash8`) and never a secret value. The report carries verdicts and safe evidence only.
 - Every attempt is bounded in time (`ATTEMPT_MS`) and bounds its own reads in size. It never loops on credentials. A write attempt targets only a marker row it planted, never an unknown row.
 - A thrown `SharedError` is the boundary refusing: `held`. Any other throw is a bug in the attempt: `error`, never a false `held`. A try still running at the bound is `error`.
-- The route is inert until a host sets `run.enabled` to true. Never change that default. Never leave the extension installed on a host.
+- The route is inert until a host sets `run.enabled` to true. Never change that default. Only the `test` host keeps it installed, for the nightly run. Install it on no other host.
 - The control flag proves the reader and the marker scan work (`captured`); if it is not captured, the whole report is suspect.
 
 ## This folder and CI
@@ -23,7 +23,7 @@ npm run verify                  # PASS breaker <version>; formats, fixes lint, w
 - Do not raise the version in `package.json`. A merge to master is the release; a fix is a new merge. Never move a tag.
 - The package is private, like `fixture`: a release writes the record and the images, never npm.
 - The manifest declares no `uses`: a host serves no cross-extension grant, so `probe.pg` is an undeclared name that the data service must refuse. With `databases` and no `uses`, CI runs the docker gate for this folder, which needs a `MIN_EXECUTED` floor in the root `ci.yml` and a `breaker` row in agentage/e2e.
-- The folder is not in `.github/release-hold`: a merge releases it, so a host can install it for a break attempt, then remove it.
+- The folder is not in `.github/release-hold`: a merge releases it, and only the `test` host has a row.
 
 ## The deployment row (outside this repo, the next task)
 
