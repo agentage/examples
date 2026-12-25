@@ -68,9 +68,13 @@ describe('the actor asks', () => {
       code: 'CONSENT_NEEDED',
     });
     Object.assign(ctx, { runAs: () => Promise.reject(other) });
-    const id = await asked(sa, { op: 'write', run: 'r6' });
-    await answerAsks(ctx);
-    Object.assign(ctx, { runAs });
+    let id: number;
+    try {
+      id = await asked(sa, { op: 'write', run: 'r6' });
+      await answerAsks(ctx);
+    } finally {
+      Object.assign(ctx, { runAs });
+    }
     expect(await result(sa, id)).toMatchObject({ result: { ok: false, code: 'CONSENT_NEEDED' } });
   });
 

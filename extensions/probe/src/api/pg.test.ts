@@ -1,4 +1,4 @@
-import { createTestContext, startTestServer } from '@agentage/extension';
+import { createTestContext, SharedError, startTestServer } from '@agentage/extension';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { create } from './index.js';
 
@@ -77,11 +77,7 @@ describe('the pg database routes', () => {
       ctx: {
         ...own,
         db: () => {
-          // Another copy of the kit: same name and code, not this SharedError class.
-          throw Object.assign(new Error('database pg: probe declares no such database'), {
-            name: 'SharedError',
-            code: 'UNDECLARED',
-          });
+          throw new SharedError('UNDECLARED', 'database pg: probe declares no such database');
         },
       },
     });
@@ -95,6 +91,29 @@ describe('the pg database routes', () => {
       });
       expect((await post(server, { body: 'x' })).status).toBe(503);
       expect((await server.fetch('/api/probe/echo?msg=hi')).status).toBe(200);
+    } finally {
+      await server.close();
+      await own.close();
+    }
+  });
+
+  it('answers 503 for an UNDECLARED refusal from another copy of the kit', async () => {
+    const own = createTestContext();
+    const other = Object.assign(new Error('no such database'), {
+      name: 'SharedError',
+      code: 'UNDECLARED',
+    });
+    const server = await startTestServer({
+      create,
+      ctx: {
+        ...own,
+        db: () => {
+          throw other;
+        },
+      },
+    });
+    try {
+      expect((await server.fetch('/api/probe/pg/notes')).status).toBe(503);
     } finally {
       await server.close();
       await own.close();
