@@ -61,6 +61,19 @@ describe('the actor asks', () => {
     expect(await result(sa, id)).toMatchObject({ result: { ok: false, code: 'CONSENT_NEEDED' } });
   });
 
+  it('keeps the code of a refusal from another copy of the kit', async () => {
+    const runAs = ctx.runAs;
+    const other = Object.assign(new Error('no grant'), {
+      name: 'SharedError',
+      code: 'CONSENT_NEEDED',
+    });
+    Object.assign(ctx, { runAs: () => Promise.reject(other) });
+    const id = await asked(sa, { op: 'write', run: 'r6' });
+    await answerAsks(ctx);
+    Object.assign(ctx, { runAs });
+    expect(await result(sa, id)).toMatchObject({ result: { ok: false, code: 'CONSENT_NEEDED' } });
+  });
+
   it('shows an ask only to its user, and refuses a bad body', async () => {
     const id = await asked(sa, { op: 'grant', run: 'r4' });
     expect((await sb.fetch(`/api/probe/actor/asks/${id}`)).status).toBe(404);

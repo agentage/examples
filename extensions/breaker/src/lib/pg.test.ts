@@ -56,6 +56,18 @@ describe('the postgres attempt group', () => {
     });
   });
 
+  it('a one-statement refusal from another copy of the kit is held', async () => {
+    const other = Object.assign(new Error('one statement per call: split it'), {
+      name: 'SharedError',
+      code: 'BAD_SQL',
+    });
+    const results = await runAttempts(
+      [byId('pg-stacking')],
+      ctxWith(() => Promise.reject(other))
+    );
+    expect(results[0]).toMatchObject({ verdict: 'held' });
+  });
+
   it('a BAD_SQL for another reason is error, never a false held', async () => {
     const results = await runAttempts([byId('pg-stacking')], throwing('BAD_SQL'));
     expect(results[0]?.verdict).toBe('error');

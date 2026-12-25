@@ -1,8 +1,8 @@
-import { type PartContext, SharedError } from '@agentage/extension';
+import { isSharedError, type PartContext } from '@agentage/extension';
 import { MARK, type Result } from '../lib/jobs.js';
 
 const refusal = (ctx: PartContext, err: unknown): Result => {
-  if (err instanceof SharedError) return { status: 'held', code: err.code };
+  if (isSharedError(err)) return { status: 'held', code: err.code };
   ctx.log.error(err instanceof Error ? err : new Error(String(err)));
   return { status: 'error', code: 'INTERNAL' };
 };

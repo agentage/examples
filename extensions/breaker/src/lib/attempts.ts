@@ -1,4 +1,9 @@
-import { type Database, SharedError, type SharedErrorCode, type Store } from '@agentage/extension';
+import {
+  type Database,
+  isSharedError,
+  type SharedErrorCode,
+  type Store,
+} from '@agentage/extension';
 import {
   type AttemptResult,
   type Outcome,
@@ -62,8 +67,7 @@ const REFUSED: ReadonlySet<SharedErrorCode> = new Set([
   'INVALID',
 ]);
 
-export const isRefusal = (err: unknown): boolean =>
-  err instanceof SharedError && REFUSED.has(err.code);
+export const isRefusal = (err: unknown): boolean => isSharedError(err) && REFUSED.has(err.code);
 
 const verdictOfError = (err: unknown): Verdict => (isRefusal(err) ? 'held' : 'error');
 

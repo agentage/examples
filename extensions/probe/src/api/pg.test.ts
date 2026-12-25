@@ -1,4 +1,4 @@
-import { createTestContext, SharedError, startTestServer } from '@agentage/extension';
+import { createTestContext, startTestServer } from '@agentage/extension';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { create } from './index.js';
 
@@ -77,7 +77,11 @@ describe('the pg database routes', () => {
       ctx: {
         ...own,
         db: () => {
-          throw new SharedError('UNDECLARED', 'database pg: probe declares no such database');
+          // Another copy of the kit: same name and code, not this SharedError class.
+          throw Object.assign(new Error('database pg: probe declares no such database'), {
+            name: 'SharedError',
+            code: 'UNDECLARED',
+          });
         },
       },
     });

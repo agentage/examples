@@ -1,4 +1,4 @@
-import { type PartContext, SharedError, type Store } from '@agentage/extension';
+import { isSharedError, type PartContext, type Store } from '@agentage/extension';
 import { z } from 'zod';
 import { listNotes } from './pg.js';
 
@@ -62,7 +62,7 @@ export const closeAsk = (store: Store, id: number, outcome: Outcome) =>
 
 // A kit error keeps its code; any other is INTERNAL in the result and logged whole.
 const refusal = (ctx: PartContext, err: unknown): Outcome => {
-  if (err instanceof SharedError) return { ok: false, code: err.code };
+  if (isSharedError(err)) return { ok: false, code: err.code };
   ctx.log.error(err instanceof Error ? err : new Error(String(err)));
   return { ok: false, code: 'INTERNAL' };
 };

@@ -1,4 +1,4 @@
-import { type Shared, SharedError, fail, type Failure } from '@agentage/extension';
+import { type Shared, isSharedError, fail, type Failure } from '@agentage/extension';
 import { z } from 'zod';
 import { dbFailure } from './lite.js';
 
@@ -17,9 +17,7 @@ export interface Note {
 
 // A host whose data service does not list `pg` answers UNDECLARED: the route is not ready there, so 503, not 500.
 export const pgFailure = (err: unknown): Failure | undefined =>
-  err instanceof SharedError && err.code === 'UNDECLARED'
-    ? fail('UNAVAILABLE', err.message)
-    : dbFailure(err);
+  isSharedError(err, 'UNDECLARED') ? fail('UNAVAILABLE', err.message) : dbFailure(err);
 
 // `pg` is a per-user database: the data service shows the caller its own rows, so no query names a user.
 export const addNote = async (ctx: Shared, body: string): Promise<number> => {
