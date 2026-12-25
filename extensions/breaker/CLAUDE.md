@@ -30,4 +30,5 @@ npm run verify                  # PASS breaker <version>; formats, fixes lint, w
 - `apphosts` `<host>/installation.json`: a row for `breaker` with its parts, store and `data` databases, `expose.api`, and the `run.enabled` setting set true only on the test host.
 - `apphosts` `build.json`: `sources.breaker`, `parts.<host>.breaker`, `stores.<host>.breaker`, `data.<host>` lists breaker.
 - `e2e` `extensions.json`: a row for `breaker` with a gate token.
-- Owner: the `GATE_TOKENS` entry, a second user token for the cross-user attempts, and `breaker` in `EXTENSION_IDS` of the auth service.
+- Owner: the `GATE_TOKENS` entry and a second user token for the cross-user attempts.
+- Auth accepts the id `breaker` by its form (lowercase, max 32 characters, no reserved name); no PR in auth is needed. Only an id that a gateway token must open is added to `GATEWAY_SOURCES` in `agentage/auth`.

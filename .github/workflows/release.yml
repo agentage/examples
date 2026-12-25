@@ -18,6 +18,6 @@ permissions:
 jobs:
   release:
     name: Release
-    uses: agentage/kit/.github/workflows/_extension-release.yml@ad8c0d6dbf90dc411cf8b6308353189ec73bf506 # master after v0.30.15 (own cli per folder, kit #611)
+    uses: agentage/kit/.github/workflows/_extension-release.yml@ad8c0d6dbf90dc411cf8b6308353189ec73bf506 # master after v0.30.17 (own cli per folder, kit #611)
     with:
       publisher-check: true
