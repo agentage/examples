@@ -56,7 +56,7 @@ The full steps are on the [build page](https://github.com/agentage/kit/blob/mast
 
 ## How a change is released
 
-A merge to master is the release. `.github/workflows/release.yml` runs `agentage extension release --changed`.
+A merge to master is the release. `.github/workflows/release.yml` runs `agentage extension release --changed` for each extension folder, with the cli of that folder's lock file.
 
 - Only an extension whose folder changed since its last tag is released. Each extension gets its own version and tag.
 - The version has the form `YYYY.MDD.N`: the year, the month times 100 plus the day, and the count of that day. Example: `2026.1122.3`.

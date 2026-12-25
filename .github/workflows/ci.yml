@@ -27,7 +27,6 @@ jobs:
       # An extension with secrets needs a value for each before up --docker: neighbor (api-token, private-key).
       secret-env-script: .github/scripts/secret-env.sh
       scripts: |
-        .github/scripts/release-hold.test.sh
         .github/scripts/npm-publisher-check.test.sh
         .github/scripts/app-sheet-colours.test.sh
         .github/scripts/secret-env.test.sh

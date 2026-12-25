@@ -1,17 +1,17 @@
 # Release by merge
 
 `.github/workflows/release.yml` runs on each push to master, in the concurrency group `release`
-(one run at a time, none cancelled). It runs the cli of the lock files of the folders (the highest version), with
+(one run at a time, none cancelled). It runs each folder in turn, with the cli of its own lock file:
 `agentage extension release --changed`. The cli reference (`docs/reference.md` of agentage/cli,
 "extension release") has every step and refusal.
 
 - Changed means a file in the folder differs from the last `<id>@*` tag, or there is no such tag,
   or that tag has no record. A change to a root file (a workflow, this file) releases nothing.
-- Each changed extension is tried; one that fails does not stop the others. The run ends with one
-  table (`released`, `failed`, `refused`, `unchanged`) and is red when any failed.
+- Each changed extension is tried; one that fails does not stop the others. Each folder prints its own
+  table (`released`, `failed`, `refused`, `unchanged`); the run is red when any failed.
 - A released version never changes. A fix is a new merge, so a new `N`.
 - Preview what a merge would release, from a clone whose `origin/master` holds the commit:
-  `GITHUB_REPOSITORY=agentage/examples npx -y @agentage/cli@<the version in the lock files> extension release --changed --dry-run`.
+  `GITHUB_REPOSITORY=agentage/examples npx -y @agentage/cli@<the version in the lock files> extension release --changed --dry-run` (one cli for all folders, so only a preview).
 
 ## Holds
 
