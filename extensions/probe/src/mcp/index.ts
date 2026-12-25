@@ -8,6 +8,7 @@ export function create(ctx: McpContext) {
     {
       description: 'Echo a message back',
       scope: 'read',
+      annotations: { readOnlyHint: true },
       input: z.object({ msg: z.string().max(200) }),
       output: z.object({ msg: z.string() }),
     },
