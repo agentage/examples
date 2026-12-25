@@ -30,7 +30,8 @@
       "worker": true,
       "cli": true,
       "store": "postgres",
-      "app": true
+      "app": true,
+      "agents": true
     },
     "app": {
       "title": "Probe",
@@ -94,6 +95,7 @@
     "migrations",
     "openapi.json",
     "probe.mcpc.json",
+    "src/agents",
     "!dist/**/*.test.*"
   ],
   "scripts": {

@@ -1,6 +1,6 @@
 # probe
 
-The probe is an agentage extension with one of every part kind: pages, ui, api, mcp, worker, store, cli and app. It shows the shape that every extension copies, and it proves the kit on each release.
+The probe is an agentage extension with one of every part kind: pages, ui, api, mcp, worker, store, cli, app and agents. It shows the shape that every extension copies, and it proves the kit on each release.
 
 ## Quick start
 
@@ -28,6 +28,7 @@ Each part is one folder that does one job and exports `create(ctx)`. The ui part
 | store  | `migrations/`, `seeds/` | postgres                                                                              |
 | cli    | `src/cli`               | `agentage ping [msg]`                                                                 |
 | app    | `src/app`               | the shell page `/probe`                                                               |
+| agents | `src/agents`            | agent `probe/echo`, one tool: `probe_echo`                                            |
 
 All routes and scopes: [extensions reference](../../docs/reference/extensions.md#probe). Details of each part: [docs/parts.md](docs/parts.md).
 
