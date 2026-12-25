@@ -18,12 +18,13 @@ const relativeImports = (text: string): string[] =>
   [...text.matchAll(/from '(\.[^']+)'/g)].map((match) => match[1] ?? '');
 
 describe('the manifest', () => {
-  it('is a valid agentage manifest with all eight parts; the app part has its nav row', () => {
+  it('is a valid agentage manifest with every part, agents too; the app part has its nav row', () => {
     const manifest = validateManifest(pkg);
     expect(imageParts(manifest)).toEqual(['pages', 'ui', 'api', 'mcp', 'worker']);
     expect(manifest.agentage.parts).toEqual({
       ...{ pages: true, ui: true, api: true, mcp: true, worker: true, cli: true, app: true },
       store: 'postgres',
+      agents: true,
     });
     expect(manifest.agentage.app).toEqual({ title: 'Probe', icon: 'radar', order: 10 });
     expect(manifest.agentage.commands?.map(({ name }) => name)).toEqual(['ping']);

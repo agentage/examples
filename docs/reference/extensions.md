@@ -64,7 +64,7 @@ Routes: none
 
 ## probe
 
-- Parts: `pages`, `ui`, `api`, `mcp`, `worker`, `cli`, `store`, `app`
+- Parts: `pages`, `ui`, `api`, `mcp`, `worker`, `cli`, `store`, `app`, `agents`
 - MCP tools: `probe_echo`
 - Settings keys: `echo.prefix`, `mcp.listing`
 - Secret names: none
