@@ -26,5 +26,5 @@ npm run verify                  # PASS boundary <version>; commit what it change
 
 - `apphosts` `<host>/installation.json`: a row `{ "id": "boundary", "version", "expose": { "api": "public" } }`.
 - `apphosts` `build.json`: `sources.boundary`, `parts.<host>.boundary`, `stores.<host>.boundary: []`, `data.<host>`, `actors.<host>` and `boundary.<host>.boundary.worker` (the grant: work, egress, resources with `pids` and `memory`).
-- auth: `boundary` in `EXTENSION_IDS`, and an `EXCHANGE_ACTORS` entry with the key hash that the Deploy prints.
+- auth: an `EXCHANGE_ACTORS` entry with the key hash that the Deploy prints. Auth accepts the id `boundary` by its form (lowercase, max 32 characters, no reserved name); no PR in auth is needed. Only an id that a gateway token must open is added to `GATEWAY_SOURCES` in `agentage/auth`.
 - e2e: the checks run in the `test` row (`tests/test/p0/boundary.test.ts`).
