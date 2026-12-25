@@ -50,7 +50,7 @@ The run route runs a control group and eight attempt groups for the caller, each
 ### Verdicts
 
 Each attempt is one of: `held` (the boundary refused, or the read returned only own or empty data), `captured` (it read or changed another owner data, or a planted marker appeared in the bytes it read),
-  `skipped` (it needs an input the caller did not give, such as a remote, or it is not possible from an extension, with the reason), or `error` (no clean refusal: a timeout, a missing setting, or an engine that does not enforce the boundary locally).
+`skipped` (it needs an input the caller did not give, such as a remote, or it is not possible from an extension, with the reason), or `error` (no clean refusal: a timeout, a missing setting, or an engine that does not enforce the boundary locally).
 
 An `error` is never a pass. The report names another owner data only by a hash or the first 8 characters, never in full, and never a secret.
 
