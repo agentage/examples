@@ -73,5 +73,6 @@ describe('POST /api/breaker/run', () => {
     expect(data.attempts.length).toBe(ALL_ATTEMPTS.length);
     expect(data.attempts.every((a) => ['held', 'skipped', 'error'].includes(a.verdict))).toBe(true);
     expect(data.captured).toEqual([]);
-  });
+    // Every attempt runs on a real local store, over 5 s on a CI runner.
+  }, 20_000);
 });
