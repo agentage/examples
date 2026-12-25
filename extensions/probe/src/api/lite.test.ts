@@ -125,6 +125,12 @@ describe('the lite database routes', () => {
       expect(await answer('whoami')).toMatchObject(
         refused(500, null, 'INTERNAL', 'no such table: entries')
       );
+      // Another copy of the kit: same name and code, not this SharedError class.
+      failure = Object.assign(new Error('other copy'), {
+        name: 'SharedError' as const,
+        code: 'BAD_SQL' as const,
+      }) as SharedError;
+      expect(await answer('whoami')).toMatchObject(refused(500, null, 'INTERNAL', 'other copy'));
     } finally {
       await server.close();
       await own.close();

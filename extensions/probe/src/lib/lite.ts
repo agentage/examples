@@ -1,4 +1,4 @@
-import { type Shared, SharedError, fail, type Failure } from '@agentage/extension';
+import { type Shared, isSharedError, fail, type Failure } from '@agentage/extension';
 import { z } from 'zod';
 
 const MAX_ROWS = 100;
@@ -16,7 +16,7 @@ export interface Entry {
 // 503. Every other failure is a 500 with the message of the kit, which holds no value of a parameter. A timeout is
 // one of them: its answer does not tell if a write landed, so it carries no `Retry-After`.
 export const dbFailure = (err: unknown): Failure | undefined =>
-  err instanceof SharedError
+  isSharedError(err)
     ? fail(
         err.code === 'UNAVAILABLE' || err.code === 'BUSY' ? 'UNAVAILABLE' : 'INTERNAL',
         err.message

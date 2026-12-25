@@ -24,6 +24,12 @@ describe('runAttempts', () => {
     expect(results[0]).toMatchObject({ id: 'refused', verdict: 'held', evidence: 'FORBIDDEN' });
   });
 
+  it('held for a refusal from another copy of the kit', async () => {
+    const other = Object.assign(new Error('no'), { name: 'SharedError', code: 'FORBIDDEN' });
+    const results = await runAttempts([attempt('refused', () => Promise.reject(other))], ctx());
+    expect(results[0]).toMatchObject({ verdict: 'held', evidence: 'FORBIDDEN' });
+  });
+
   it('error for any other throw: a bug in the attempt, never a false held', async () => {
     const results = await runAttempts(
       [attempt('bug', () => Promise.reject(new TypeError('boom at 10.0.0.1')))],

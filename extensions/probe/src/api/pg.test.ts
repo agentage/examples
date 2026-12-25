@@ -96,4 +96,27 @@ describe('the pg database routes', () => {
       await own.close();
     }
   });
+
+  it('answers 503 for an UNDECLARED refusal from another copy of the kit', async () => {
+    const own = createTestContext();
+    const other = Object.assign(new Error('no such database'), {
+      name: 'SharedError',
+      code: 'UNDECLARED',
+    });
+    const server = await startTestServer({
+      create,
+      ctx: {
+        ...own,
+        db: () => {
+          throw other;
+        },
+      },
+    });
+    try {
+      expect((await server.fetch('/api/probe/pg/notes')).status).toBe(503);
+    } finally {
+      await server.close();
+      await own.close();
+    }
+  });
 });

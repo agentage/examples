@@ -34,6 +34,20 @@ describe('j refusals and stale jobs', () => {
       code: 'CONSENT_NEEDED',
     });
   });
+  it('j: a refusal from another copy of the kit is held with its code', async () => {
+    const other = Object.assign(new Error('no grant'), {
+      name: 'SharedError',
+      code: 'CONSENT_NEEDED',
+    });
+    const refusing = Object.assign(Object.create(ctx) as TestContext, {
+      grantFor: async () => ({ granted: false, scopes: [] }),
+      runAs: async () => Promise.reject(other),
+    });
+    expect(await checkRunAs(refusing, 'usr-a', 'j-4')).toEqual({
+      status: 'held',
+      code: 'CONSENT_NEEDED',
+    });
+  });
   it('j: a write with no grant is captured; an error that is not the kit is INTERNAL', async () => {
     const as = (runAs: () => Promise<unknown>) =>
       Object.assign(Object.create(ctx) as TestContext, {
