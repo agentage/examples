@@ -10,6 +10,7 @@ run, verify and release. This file adds only what the tree does not say.
 - api routes, scopes, limits, `emit` `exit`/`fail`: `docs/parts.md` "api"; proof `openapi.json` (generated).
 - The MCP tool and its input: `docs/parts.md` "mcp"; proof `probe.mcpc.json` (generated).
 - pages, ui, app, worker, cli: `docs/parts.md` "pages", "ui", "app", "worker", "cli"; proof `src/{part}/index.ts` (`src/app/index.tsx`).
+- Agents: `docs/parts.md` "agents"; proof `src/agents/`.
 - Database, seeds, the migrate entry: `docs/parts.md` "store"; proof `migrations/`, `seeds/`.
 - Clone commands and tokens: `README.md` "Quick start" and "Checks"; what `up` does, ports: `docs/develop.md` "Run it from a clone".
 - What CI runs: `README.md` "Checks"; the e2e gate, `MIN_EXECUTED`: `docs/develop.md` "Verify"; proof the repo root `.github/workflows/ci.yml`.

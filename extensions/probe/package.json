@@ -30,7 +30,8 @@
       "worker": true,
       "cli": true,
       "store": "postgres",
-      "app": true
+      "app": true,
+      "agents": true
     },
     "app": {
       "title": "Probe",
@@ -94,6 +95,7 @@
     "migrations",
     "openapi.json",
     "probe.mcpc.json",
+    "src/agents",
     "!dist/**/*.test.*"
   ],
   "scripts": {
@@ -106,15 +108,16 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test --config=e2e/playwright.config.ts",
     "verify": "npm run type-check && npm run lint && npm run format:check && npm run test:coverage && npm run build",
-    "prepublishOnly": "npm run verify"
+    "prepublishOnly": "npm run verify",
+    "accept": "node scripts/accept.mjs"
   },
   "dependencies": {
-    "@agentage/extension": "^0.30.14",
+    "@agentage/extension": "^0.30.18",
     "express": "^5.1.0",
     "zod": "^4.2.0"
   },
   "devDependencies": {
-    "@agentage/cli": "^0.83.13",
+    "@agentage/cli": "^0.84.0",
     "@agentage/components": "0.27.0",
     "@agentage/widget": "0.7.1",
     "@axe-core/playwright": "4.14.1",
