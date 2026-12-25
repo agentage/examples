@@ -103,3 +103,10 @@ Source: [`migrations/`](../migrations), [`seeds/`](../seeds).
 Source: [`src/cli`](../src/cli/index.ts).
 
 - `agentage ping [msg]` prints `pong`. With a message it prints `pong <msg>`.
+
+## agents
+
+- One file for each agent in `src/agents/{name}.agent.md`: front matter (`name`, `title`, `description`, `tools`, `model`, `limits`, `surface`), then the prompt.
+- `tools` names tools of this extension. `limits` holds `turns`, `seconds` and `credits`.
+- `probe/echo` calls the tool `probe_echo` one time and answers with its result.
+- A local host lists the agents in its host document and runs them: `agentage agent run probe/echo <question>`.
