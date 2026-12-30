@@ -8,7 +8,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { create } from './index.js';
 
-const ctx = createTestContext();
+const ctx = createTestContext({ settings: { gateFail: false } });
 const { store } = ctx.extension;
 let server: Awaited<ReturnType<typeof startTestServer>>;
 // The store boots (WASM, migrations, seed) on first use: here, not inside a test's 5 s.
