@@ -8,7 +8,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { create } from './index.js';
 
-const ctx = createTestContext();
+const ctx = createTestContext({ settings: { gateFail: false } });
 const { store } = ctx.extension;
 let server: Awaited<ReturnType<typeof startTestServer>>;
 // The store boots (WASM, migrations, seed) on first use: here, not inside a test's 5 s.
@@ -45,13 +45,16 @@ const ping = async (ctx: PartContext) => {
 describe('GET /api/fixture/ping', () => {
   it('counts the rows of pings when the manifest keeps the store', async () => {
     const counted = { query: async () => ({ rows: [{ n: 3 }] }) } as Store;
-    const ctx = createTestContext({ extension: { store: 'postgres' } });
+    const ctx = createTestContext({
+      extension: { store: 'postgres' },
+      settings: { gateFail: false },
+    });
     const body = await ping({ ...ctx, store: counted });
     expect(body).toEqual(ok({ msg: 'pong', pings: 3 }));
   });
 
   it('answers pings null without a store', async () => {
-    const body = await ping(createTestContext({ store: false }));
+    const body = await ping(createTestContext({ store: false, settings: { gateFail: false } }));
     expect(body).toEqual(ok({ msg: 'pong', pings: null }));
   });
 
