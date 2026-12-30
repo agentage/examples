@@ -87,11 +87,11 @@
     "verify": "npm run type-check && npm run lint && npm run format:check && npm run test:coverage && npm run build"
   },
   "dependencies": {
-    "@agentage/extension": "^0.30.27",
+    "@agentage/extension": "^0.30.28",
     "zod": "^4.2.0"
   },
   "devDependencies": {
-    "@agentage/cli": "^0.86.2",
+    "@agentage/cli": "^0.86.3",
     "@types/node": "26.6.12",
     "@typescript-eslint/eslint-plugin": "8.77.0",
     "@typescript-eslint/parser": "8.77.0",
