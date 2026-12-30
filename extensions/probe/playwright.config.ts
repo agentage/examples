@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 // Against `agentage extension up --docker` (the release images behind the local gateway); PROBE_BASE_URL elsewhere.
 export default defineConfig({
-  testDir: '.',
+  testDir: './e2e',
   forbidOnly: !!process.env.CI,
   // A retry only records the trace: a test that passes on it still fails the run.
   retries: process.env.CI ? 1 : 0,
