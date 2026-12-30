@@ -31,7 +31,7 @@
     "settings": {
       "gateFail": {
         "type": "boolean",
-        "default": true
+        "default": false
       }
     },
     "secrets": [],
