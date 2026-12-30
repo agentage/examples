@@ -71,12 +71,12 @@
     "prepublishOnly": "npm run verify"
   },
   "dependencies": {
-    "@agentage/extension": "^0.30.26",
+    "@agentage/extension": "^0.30.27",
     "express": "^5.1.0",
     "zod": "^4.2.0"
   },
   "devDependencies": {
-    "@agentage/cli": "^0.86.1",
+    "@agentage/cli": "^0.86.2",
     "@electric-sql/pglite": "0.6.1",
     "@playwright/test": "1.65.1",
     "@tailwindcss/postcss": "4.3.5",
